@@ -1,5 +1,6 @@
 import {
   type CleanerSettings,
+  type CustomTheme,
   isPaused,
   type PaletteId,
   PAUSED_INDEFINITELY,
@@ -12,7 +13,9 @@ import {
   Monitor,
   Moon,
   Pause,
+  Pencil,
   Play,
+  Plus,
   Sun,
   Upload,
 } from "lucide-react";
@@ -67,6 +70,7 @@ const PALETTES: Array<{
 
 interface SettingsPageProps {
   draft: CleanerSettings;
+  customThemes: CustomTheme[];
   isDirty: boolean;
   duplicateCount: number;
   sessionCount: number;
@@ -79,11 +83,14 @@ interface SettingsPageProps {
   onCloseDuplicates: () => void;
   onThemeChange: (theme: ThemeMode) => void;
   onPaletteChange: (palette: PaletteId) => void;
+  onCreateCustomTheme: () => void;
+  onEditCustomTheme: (theme: CustomTheme) => void;
   onOpenTransfer: (tab: "export" | "import") => void;
 }
 
 export function SettingsPage({
   draft,
+  customThemes,
   isDirty,
   duplicateCount,
   sessionCount,
@@ -96,6 +103,8 @@ export function SettingsPage({
   onCloseDuplicates,
   onThemeChange,
   onPaletteChange,
+  onCreateCustomTheme,
+  onEditCustomTheme,
   onOpenTransfer,
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
@@ -204,6 +213,80 @@ export function SettingsPage({
               </button>
             );
           })}
+
+          {customThemes.map((ct) => {
+            const active = draft.palette === ct.id;
+            const darkSwatches = [ct.dark.bg, ct.dark.accent, ct.dark.keep];
+            const lightSwatches = [ct.light.bg, ct.light.accent, ct.light.keep];
+            return (
+              <div
+                key={ct.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
+                onClick={() => onPaletteChange(ct.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onPaletteChange(ct.id);
+                  }
+                }}
+                className={cn(
+                  "group flex cursor-pointer flex-col gap-2 rounded-[6px] border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]",
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent-wash)]"
+                    : "border-[var(--line)] bg-[var(--rail)] hover:border-[var(--line-strong)]",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[13.5px] font-semibold text-[var(--ink)]">
+                    {ct.name}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${ct.name}`}
+                    title={`Edit ${ct.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEditCustomTheme(ct);
+                    }}
+                    className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[var(--muted)] opacity-70 transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)] hover:opacity-100"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] text-[var(--muted)]">Custom theme</span>
+                  <div className="flex items-center gap-1">
+                    {darkSwatches.map((hex, i) => (
+                      <span
+                        key={`d-${i}-${hex}`}
+                        style={{ backgroundColor: hex }}
+                        className="h-3 w-3 rounded-[2px] border border-black/15"
+                      />
+                    ))}
+                    <span className="mx-0.5 h-3 w-px bg-[var(--line-strong)]" aria-hidden="true" />
+                    {lightSwatches.map((hex, i) => (
+                      <span
+                        key={`l-${i}-${hex}`}
+                        style={{ backgroundColor: hex }}
+                        className="h-3 w-3 rounded-[2px] border border-black/15"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={onCreateCustomTheme}
+            className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[6px] border border-dashed border-[var(--line-strong)] bg-transparent p-3 text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-wash)] hover:text-[var(--accent)]"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="text-[13px] font-semibold">Custom theme</span>
+          </button>
         </div>
       </section>
 

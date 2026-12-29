@@ -1,6 +1,7 @@
 import {
   type CleanerSettings,
   type CleanSession,
+  type CustomTheme,
   dedupeAllSessions,
   DEFAULT_SETTINGS,
   extractTabsByKey,
@@ -20,12 +21,14 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArchiveView } from "@/components/ArchiveView";
+import { CustomThemeModal } from "@/components/CustomThemeModal";
 import { ImportExportModal } from "@/components/ImportExportModal";
 import { type LiveMatchTab, RulesPage } from "@/components/RulesPage";
 import { SettingsPage } from "@/components/SettingsPage";
 import { Button } from "@/components/ui/primitives";
 import { storage } from "@/lib/browser-storage";
 import { REPO_URL } from "@/lib/constants";
+import { applyCustomThemeVars, clearCustomThemeVars, resolveColorMode } from "@/lib/theme";
 import { cn, formatDate } from "@/lib/utils";
 
 type PageId = "archive" | "rules" | "settings";
@@ -47,6 +50,12 @@ export function App() {
   const [draft, setDraft] = useState<CleanerSettings>(DEFAULT_SETTINGS);
   const [sessions, setSessions] = useState<CleanSession[]>([]);
   const [trash, setTrash] = useState<TrashedItem[]>([]);
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([]);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [editingTheme, setEditingTheme] = useState<CustomTheme | null>(null);
+  const [osDark, setOsDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
   const [openMatches, setOpenMatches] = useState<LiveMatchTab[]>([]);
   const [openProtected, setOpenProtected] = useState<LiveMatchTab[]>([]);
   const [duplicateCount, setDuplicateCount] = useState(0);
@@ -74,15 +83,17 @@ export function App() {
   }, []);
 
   const loadAll = useCallback(async () => {
-    const [settings, loadedSessions, loadedTrash] = await Promise.all([
+    const [settings, loadedSessions, loadedTrash, loadedThemes] = await Promise.all([
       storage.getSettings(),
       storage.getSessions(),
       storage.getTrash(),
+      storage.getCustomThemes(),
     ]);
     setSavedSettings(settings);
     setDraft(settings);
     setSessions(loadedSessions);
     setTrash(loadedTrash);
+    setCustomThemes(loadedThemes);
   }, []);
 
   const refreshOpenMatches = useCallback(async (settings: CleanerSettings) => {
@@ -152,9 +163,14 @@ export function App() {
   useEffect(() => {
     const onStorageChange = (_changes: unknown, area: string) => {
       if (area === "local") {
-        void Promise.all([storage.getSessions(), storage.getTrash()]).then(([s, t]) => {
+        void Promise.all([
+          storage.getSessions(),
+          storage.getTrash(),
+          storage.getCustomThemes(),
+        ]).then(([s, t, th]) => {
           setSessions(s);
           setTrash(t);
+          setCustomThemes(th);
         });
       } else if (area === "sync") {
         void storage.getSettings().then((s) => {
@@ -180,14 +196,61 @@ export function App() {
   }, [draft, refreshOpenMatches]);
 
   useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setOsDark(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     if (draft.theme === "light" || draft.theme === "dark") {
       root.dataset.theme = draft.theme;
     } else {
       delete root.dataset.theme;
     }
-    root.dataset.palette = draft.palette || "monochrome";
-  }, [draft.theme, draft.palette]);
+
+    const activePalette = draft.palette || "monochrome";
+    const custom = customThemes.find((t) => t.id === activePalette);
+    if (custom) {
+      root.dataset.palette = "custom";
+      const resolved =
+        draft.theme === "light" || draft.theme === "dark"
+          ? draft.theme
+          : osDark
+            ? "dark"
+            : resolveColorMode(draft.theme);
+      applyCustomThemeVars(root, custom, resolved);
+    } else {
+      clearCustomThemeVars(root);
+      root.dataset.palette = activePalette;
+    }
+  }, [draft.theme, draft.palette, customThemes, osDark]);
+
+  const handleSaveCustomTheme = async (theme: CustomTheme) => {
+    const exists = customThemes.some((t) => t.id === theme.id);
+    const next = exists
+      ? customThemes.map((t) => (t.id === theme.id ? theme : t))
+      : [...customThemes, theme];
+    await storage.saveCustomThemes(next);
+    setCustomThemes(next);
+    setDraft((prev) => ({ ...prev, palette: theme.id }));
+    setSavedSettings((prev) => ({ ...prev, palette: theme.id }));
+    await storage.saveSettings({ palette: theme.id });
+    showToast(exists ? `Updated "${theme.name}"` : `Saved "${theme.name}"`);
+  };
+
+  const handleDeleteCustomTheme = async (themeId: string) => {
+    const next = customThemes.filter((t) => t.id !== themeId);
+    await storage.saveCustomThemes(next);
+    setCustomThemes(next);
+    if (draft.palette === themeId) {
+      setDraft((prev) => ({ ...prev, palette: "monochrome" }));
+      setSavedSettings((prev) => ({ ...prev, palette: "monochrome" }));
+      await storage.saveSettings({ palette: "monochrome" });
+    }
+    showToast("Custom theme deleted");
+  };
 
   const handleSetTheme = async (theme: ThemeMode) => {
     setDraft((prev) => ({ ...prev, theme }));
@@ -620,6 +683,7 @@ export function App() {
       {page === "settings" && (
         <SettingsPage
           draft={draft}
+          customThemes={customThemes}
           isDirty={isDirty}
           duplicateCount={duplicateCount}
           sessionCount={sessions.length}
@@ -632,12 +696,32 @@ export function App() {
           onCloseDuplicates={handleCloseDuplicates}
           onThemeChange={(theme) => void handleSetTheme(theme)}
           onPaletteChange={(palette) => void handleSetPalette(palette)}
+          onCreateCustomTheme={() => {
+            setEditingTheme(null);
+            setCustomModalOpen(true);
+          }}
+          onEditCustomTheme={(theme) => {
+            setEditingTheme(theme);
+            setCustomModalOpen(true);
+          }}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);
           }}
         />
       )}
+
+      <CustomThemeModal
+        key={editingTheme?.id ?? (customModalOpen ? "new-open" : "closed")}
+        open={customModalOpen}
+        editing={editingTheme}
+        onClose={() => {
+          setCustomModalOpen(false);
+          setEditingTheme(null);
+        }}
+        onSave={handleSaveCustomTheme}
+        onDelete={handleDeleteCustomTheme}
+      />
 
       <ImportExportModal
         key={transferTab + String(transferOpen)}

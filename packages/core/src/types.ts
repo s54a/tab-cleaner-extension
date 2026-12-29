@@ -24,7 +24,25 @@ export interface TrashedItem {
 }
 
 export type ThemeMode = "system" | "light" | "dark";
-export type PaletteId = "monochrome" | "cobalt" | "emerald" | "slate" | "teal";
+export type BuiltinPaletteId = "monochrome" | "cobalt" | "emerald" | "slate" | "teal";
+export type PaletteId = BuiltinPaletteId | (string & {});
+
+export interface ThemeColors {
+  bg: string;
+  surface: string;
+  line: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  keep: string;
+}
+
+export interface CustomTheme {
+  id: string;
+  name: string;
+  light: ThemeColors;
+  dark: ThemeColors;
+}
 
 export interface CleanerSettings {
   patterns: string;

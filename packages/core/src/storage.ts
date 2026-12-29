@@ -1,4 +1,4 @@
-import type { CleanerSettings, CleanSession, TrashedItem } from "./types";
+import type { CleanerSettings, CleanSession, CustomTheme, TrashedItem } from "./types";
 
 /**
  * Storage contract so the extension can start with browser.storage locally
@@ -11,4 +11,6 @@ export interface StorageAdapter {
   saveSessions(sessions: CleanSession[]): Promise<void>;
   getTrash(): Promise<TrashedItem[]>;
   saveTrash(items: TrashedItem[]): Promise<void>;
+  getCustomThemes(): Promise<CustomTheme[]>;
+  saveCustomThemes(themes: CustomTheme[]): Promise<void>;
 }

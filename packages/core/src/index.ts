@@ -31,9 +31,11 @@ export {
   parseImportJson,
 } from "./transfer";
 export {
+  type BuiltinPaletteId,
   type CleanerSettings,
   type CleanReason,
   type CleanSession,
+  type CustomTheme,
   DEFAULT_SETTINGS,
   EXPORT_SCHEMA_VERSION,
   type LegacySavedEntry,
@@ -42,6 +44,7 @@ export {
   SAFE_CLIPBOARD_MAX_BYTES,
   SAFE_CLIPBOARD_MAX_TABS,
   type SavedTab,
+  type ThemeColors,
   type ThemeMode,
   TRASH_RETENTION_DAYS,
   type TrashedItem,

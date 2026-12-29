@@ -1,6 +1,7 @@
 import {
   type CleanerSettings,
   type CleanSession,
+  type CustomTheme,
   DEFAULT_SETTINGS,
   type LegacySavedEntry,
   migrateLegacySaved,
@@ -92,6 +93,15 @@ export class BrowserStorageAdapter implements StorageAdapter {
   async saveTrash(items: TrashedItem[]): Promise<void> {
     const pruned = pruneTrash(items);
     await browser.storage.local.set({ trash: pruned });
+  }
+
+  async getCustomThemes(): Promise<CustomTheme[]> {
+    const raw = await browser.storage.local.get("customThemes");
+    return Array.isArray(raw.customThemes) ? (raw.customThemes as CustomTheme[]) : [];
+  }
+
+  async saveCustomThemes(themes: CustomTheme[]): Promise<void> {
+    await browser.storage.local.set({ customThemes: themes });
   }
 }
 

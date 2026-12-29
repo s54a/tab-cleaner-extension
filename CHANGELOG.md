@@ -2,6 +2,17 @@
 
 All notable changes to Tab Cleaner are documented in this file.
 
+## [2.1.0] - 2026-12-30
+
+### Added
+
+- **Multi-page layout**: split dashboard into full-width **Archive**, **Rules**, and **Settings** tabs with hash routing and thin scrollbars.
+- **Persistent theme mode**: **System / Light / Dark** switcher in the top bar and Settings.
+- **5 built-in color palettes**: Pure Monochrome, Zinc & Cobalt, Obsidian & Emerald, Steel & Ice, Warm Stone & Teal.
+- **Custom themes modal**: create, edit, delete, and save unlimited custom themes with Dark & Light hex codes, native color pickers, automatic contrast/derived tokens, and live preview (fills the 6th palette slot cleanly).
+- **Improved readability**: bumped typography across all pages and controls.
+- **GitHub links**: added repo, releases, and issue links in the top bar, Settings → About, manifest `homepage_url`, and README badges.
+
 ## [2.0.0] - 2026-12-30
 
 ### Added
