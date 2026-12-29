@@ -1,0 +1,9 @@
+[fmt]
+printWidth = 100
+semi = true
+singleQuote = false
+sortImports = true
+sortPackageJson = true
+
+[fmt.sortTailwindcss]
+stylesheet = "./apps/extension/entrypoints/dashboard/app.css"

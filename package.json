@@ -1,0 +1,29 @@
+{
+  "name": "tab-cleaner",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Cross-browser extension that closes distracting tabs on rules/schedules and archives them for session or website restore.",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "bun --filter @tab-cleaner/extension dev",
+    "dev:firefox": "bun --filter @tab-cleaner/extension dev:firefox",
+    "build": "bun --filter @tab-cleaner/extension build",
+    "build:firefox": "bun --filter @tab-cleaner/extension build:firefox",
+    "zip": "bun --filter @tab-cleaner/extension zip",
+    "zip:firefox": "bun --filter @tab-cleaner/extension zip:firefox",
+    "typecheck": "bun --filter '*' typecheck",
+    "lint": "bun lint apps packages",
+    "lint:fix": "bun lint --fix apps packages",
+    "fmt": "bun fmt",
+    "fmt:check": "bun fmt --check",
+    "test": "bun test",
+    "check": "bun run typecheck && bun run lint && bun run fmt:check && bun run test"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0"
+  }
+}
