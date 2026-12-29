@@ -89,13 +89,13 @@ GitHub Actions automatically runs all checks, packages both Chromium and Firefox
 
 ## Rule Syntax
 
-| Pattern                           | Meaning                                                         |
-| --------------------------------- | --------------------------------------------------------------- |
-| `/youtube\.com\/(watch\|shorts)/i` | Universal JavaScript RegExp (`/pattern/flags`)                  |
-| `*://*.youtube.com/watch*`        | Wildcard full URL match (case-insensitive)                      |
-| `reddit.com/r/memes`              | Substring match anywhere in URL (when no `*` is used)           |
-| `!music.youtube.com`              | Inline negative rule (auto-moved to **Never close** on save)    |
-| `# comment`                       | Ignored comment line                                            |
+| Pattern                            | Meaning                                                      |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `/youtube\.com\/(watch\|shorts)/i` | Universal JavaScript RegExp (`/pattern/flags`)               |
+| `*://*.youtube.com/watch*`         | Wildcard full URL match (case-insensitive)                   |
+| `reddit.com/r/memes`               | Substring match anywhere in URL (when no `*` is used)        |
+| `!music.youtube.com`               | Inline negative rule (auto-moved to **Never close** on save) |
+| `# comment`                        | Ignored comment line                                         |
 
 Exclude rules (**Never close** or `!` inline) always take priority over close rules.
 

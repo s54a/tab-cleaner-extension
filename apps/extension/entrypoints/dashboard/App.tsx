@@ -18,17 +18,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArchiveView } from "@/components/ArchiveView";
 import { ImportExportModal } from "@/components/ImportExportModal";
-import { type LiveMatchTab, RulesSidebar } from "@/components/RulesSidebar";
+import { type LiveMatchTab, RulesPage } from "@/components/RulesPage";
+import { SettingsPage } from "@/components/SettingsPage";
 import { Button } from "@/components/ui/primitives";
 import { storage } from "@/lib/browser-storage";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+
+type PageId = "archive" | "rules" | "settings";
 
 interface ToastState {
   message: string;
   undo?: () => Promise<void>;
 }
 
+function readPageFromHash(): PageId {
+  const hash = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+  if (hash === "rules" || hash === "settings" || hash === "archive") return hash;
+  return "archive";
+}
+
 export function App() {
+  const [page, setPage] = useState<PageId>(() => readPageFromHash());
   const [savedSettings, setSavedSettings] = useState<CleanerSettings>(DEFAULT_SETTINGS);
   const [draft, setDraft] = useState<CleanerSettings>(DEFAULT_SETTINGS);
   const [sessions, setSessions] = useState<CleanSession[]>([]);
@@ -41,6 +51,17 @@ export function App() {
   const [transferTab, setTransferTab] = useState<"export" | "import">("export");
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const navigate = useCallback((next: PageId) => {
+    setPage(next);
+    window.history.replaceState(null, "", `#/${next}`);
+  }, []);
+
+  useEffect(() => {
+    const onHash = () => setPage(readPageFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   const showToast = useCallback((message: string, undo?: () => Promise<void>) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -185,9 +206,14 @@ export function App() {
     showToast(
       promoted.moved.length > 0
         ? `Saved · moved ${promoted.moved.length} negative ${promoted.moved.length === 1 ? "rule" : "rules"} to Never close`
-        : "Rules saved",
+        : "Saved",
     );
   }, [draft, showToast]);
+
+  const handleDiscard = () => {
+    setDraft(savedSettings);
+    showToast("Changes discarded");
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -394,35 +420,92 @@ export function App() {
   const totalTabs = sessions.reduce((sum, s) => sum + s.tabs.length, 0);
   const paused = isPaused(draft.pausedUntil);
 
+  const navItems: Array<{ id: PageId; label: string; badge?: string; dot?: "warn" | "accent" }> = [
+    { id: "archive", label: "Archive", badge: totalTabs > 0 ? String(totalTabs) : undefined },
+    {
+      id: "rules",
+      label: "Rules",
+      badge: openMatches.length > 0 ? String(openMatches.length) : undefined,
+      dot: isDirty ? "warn" : undefined,
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      dot: paused ? "warn" : undefined,
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <header className="sticky top-0 z-30 flex h-[54px] items-center justify-between gap-4 border-b border-[var(--line)] bg-[var(--bg)] px-5 md:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <img
-            src="/icons/favicon.svg"
-            width={24}
-            height={24}
-            alt=""
-            className="h-6 w-6 shrink-0 rounded-[5px]"
-          />
-          <span className="text-[14.5px] font-bold tracking-[-0.02em] text-[var(--ink)]">
-            Tab Cleaner
-          </span>
-          <span className="font-mono text-[12px] text-[var(--line-strong)]" aria-hidden="true">
-            /
-          </span>
-          <span className="text-[13px] text-[var(--muted)]">Archive</span>
+      <header className="sticky top-0 z-30 flex h-[54px] items-center justify-between gap-4 border-b border-[var(--line)] bg-[var(--bg)] px-5 md:px-7">
+        <div className="flex min-w-0 items-center gap-6">
+          <button
+            type="button"
+            onClick={() => navigate("archive")}
+            className="flex shrink-0 cursor-pointer items-center gap-2.5"
+          >
+            <img
+              src="/icons/favicon.svg"
+              width={24}
+              height={24}
+              alt=""
+              className="h-6 w-6 shrink-0 rounded-[5px]"
+            />
+            <span className="text-[14.5px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+              Tab Cleaner
+            </span>
+          </button>
+
+          <nav aria-label="Primary" className="flex h-[54px] items-stretch gap-1">
+            {navItems.map((item) => {
+              const active = page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => navigate(item.id)}
+                  className={cn(
+                    "relative inline-flex cursor-pointer items-center gap-1.5 px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]",
+                    active ? "text-[var(--ink)]" : "text-[var(--muted)] hover:text-[var(--ink)]",
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {item.badge && (
+                    <span
+                      className={cn(
+                        "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums",
+                        item.id === "rules" && openMatches.length > 0
+                          ? "bg-[var(--accent-wash)] text-[var(--accent)]"
+                          : "bg-[var(--rail)] text-[var(--muted)]",
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  {item.dot && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[var(--warn)]"
+                    />
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-2 bottom-0 left-2 h-[2px] bg-[var(--accent)]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="hidden items-center gap-2 font-mono text-[11.5px] text-[var(--muted)] tabular-nums sm:flex">
+        <div className="flex items-center gap-3.5">
+          <div className="hidden items-center gap-2 font-mono text-[11.5px] text-[var(--muted)] tabular-nums lg:flex">
             <span>
               <strong className="font-semibold text-[var(--ink)]">{sessions.length}</strong>{" "}
               sessions
-            </span>
-            <span className="text-[var(--line-strong)]">·</span>
-            <span>
-              <strong className="font-semibold text-[var(--ink)]">{totalTabs}</strong> tabs
             </span>
             <span className="text-[var(--line-strong)]">·</span>
             <span className={paused ? "text-[var(--warn)]" : undefined}>
@@ -440,20 +523,7 @@ export function App() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-[348px_minmax(0,1fr)]">
-        <RulesSidebar
-          draft={draft}
-          isDirty={isDirty}
-          openMatches={openMatches}
-          openProtected={openProtected}
-          duplicateCount={duplicateCount}
-          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-          onSave={handleSave}
-          onPause={handlePause}
-          onPauseUntilTomorrow={handlePauseUntilTomorrow}
-          onCloseDuplicates={handleCloseDuplicates}
-        />
-
+      {page === "archive" && (
         <ArchiveView
           sessions={sessions}
           trash={trash}
@@ -470,7 +540,39 @@ export function App() {
             setTransferOpen(true);
           }}
         />
-      </div>
+      )}
+
+      {page === "rules" && (
+        <RulesPage
+          draft={draft}
+          isDirty={isDirty}
+          openMatches={openMatches}
+          openProtected={openProtected}
+          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+        />
+      )}
+
+      {page === "settings" && (
+        <SettingsPage
+          draft={draft}
+          isDirty={isDirty}
+          duplicateCount={duplicateCount}
+          sessionCount={sessions.length}
+          totalTabs={totalTabs}
+          onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+          onSave={handleSave}
+          onDiscard={handleDiscard}
+          onPause={handlePause}
+          onPauseUntilTomorrow={handlePauseUntilTomorrow}
+          onCloseDuplicates={handleCloseDuplicates}
+          onOpenTransfer={(tab) => {
+            setTransferTab(tab);
+            setTransferOpen(true);
+          }}
+        />
+      )}
 
       <ImportExportModal
         key={transferTab + String(transferOpen)}
