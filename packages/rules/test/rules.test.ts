@@ -2,11 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import {
   CLOSE_PRESETS,
+  compileRules,
   DEFAULT_CLOSE_PATTERNS,
   DEFAULT_EXCLUDE_PATTERNS,
-  KEEP_PRESETS,
-  compileRules,
   isPresetActive,
+  KEEP_PRESETS,
   matchUrl,
   sanitizePatterns,
   togglePresetLines,

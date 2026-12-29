@@ -127,7 +127,10 @@ export function togglePresetLines(text: string, presetPatterns: readonly string[
   if (allActive) {
     const drop = new Set(presetPatterns);
     const next = lines.filter((line) => !drop.has(line.trim()));
-    return next.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    return next
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
   }
 
   const missing = presetPatterns.filter((p) => !activeSet.has(p));

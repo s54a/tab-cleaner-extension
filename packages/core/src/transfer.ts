@@ -124,7 +124,6 @@ export function buildClipboardExport(
       }
       if (best > 0) {
         kept.push({ ...session, tabs: candidateTabs.slice(0, best) });
-        count += best;
       }
       break;
     } else {
@@ -154,8 +153,8 @@ export function parseImportJson(rawText: string): ImportParseResult | ImportErro
     return { ok: false, error: "Invalid JSON. Check for syntax errors and try again." };
   }
 
-  let sessions: CleanSession[] = [];
-  let sourceFormat: ImportParseResult["sourceFormat"] = "v2";
+  let sessions: CleanSession[];
+  let sourceFormat: ImportParseResult["sourceFormat"];
 
   if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
     const envelope = parsed as Record<string, unknown>;
@@ -166,7 +165,8 @@ export function parseImportJson(rawText: string): ImportParseResult | ImportErro
     sourceFormat = "v2";
   } else if (Array.isArray(parsed)) {
     const looksLikeSessions = parsed.some(
-      (item) => item && typeof item === "object" && Array.isArray((item as { tabs?: unknown }).tabs),
+      (item) =>
+        item && typeof item === "object" && Array.isArray((item as { tabs?: unknown }).tabs),
     );
     if (looksLikeSessions) {
       sessions = normalizeSessions(parsed);

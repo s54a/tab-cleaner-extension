@@ -10,9 +10,7 @@ function ensureTab(raw: unknown, fallbackPrefix: string, index: number): SavedTa
   const title = typeof obj.title === "string" && obj.title.trim() ? obj.title : url;
   const favIconUrl = typeof obj.favIconUrl === "string" ? obj.favIconUrl : "";
   const id =
-    typeof obj.id === "string" && obj.id.trim()
-      ? obj.id
-      : makeId(`${fallbackPrefix}-t${index}`);
+    typeof obj.id === "string" && obj.id.trim() ? obj.id : makeId(`${fallbackPrefix}-t${index}`);
 
   return { id, url, title, ...(favIconUrl ? { favIconUrl } : {}) };
 }

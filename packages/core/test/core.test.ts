@@ -80,13 +80,20 @@ describe("import & export", () => {
   test("imports v1 session array and v1 flat array", () => {
     const v1Sessions = parseImportJson(
       JSON.stringify([
-        { id: "old", closedAt: "2026-12-29T10:00:00.000Z", reason: "timer", tabs: [{ url: "https://x.com", title: "X" }] },
+        {
+          id: "old",
+          closedAt: "2026-12-29T10:00:00.000Z",
+          reason: "timer",
+          tabs: [{ url: "https://x.com", title: "X" }],
+        },
       ]),
     );
     expect(v1Sessions.ok && v1Sessions.sourceFormat).toBe("v1-sessions");
 
     const v1Flat = parseImportJson(
-      JSON.stringify([{ url: "https://linkedin.com", title: "LI", closedAt: 1000, reason: "manual" }]),
+      JSON.stringify([
+        { url: "https://linkedin.com", title: "LI", closedAt: 1000, reason: "manual" },
+      ]),
     );
     expect(v1Flat.ok && v1Flat.sourceFormat).toBe("v1-flat");
   });
@@ -142,8 +149,18 @@ describe("trimSessions", () => {
     const now = 10 * 24 * 60 * 60 * 1000;
     const trimmed = trimSessions(
       [
-        { id: "old", closedAt: 1000, reason: "manual", tabs: [{ id: "1", url: "https://a.com", title: "A" }] },
-        { id: "fresh", closedAt: now - 1000, reason: "manual", tabs: [{ id: "2", url: "https://b.com", title: "B" }] },
+        {
+          id: "old",
+          closedAt: 1000,
+          reason: "manual",
+          tabs: [{ id: "1", url: "https://a.com", title: "A" }],
+        },
+        {
+          id: "fresh",
+          closedAt: now - 1000,
+          reason: "manual",
+          tabs: [{ id: "2", url: "https://b.com", title: "B" }],
+        },
       ],
       { maxSavedTabs: 100, maxSessions: 10, maxAgeDays: 3 },
       now,

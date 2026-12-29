@@ -1,4 +1,4 @@
-import type { CleanSession, CleanerSettings } from "./types";
+import type { CleanerSettings, CleanSession } from "./types";
 
 /**
  * Storage contract so the extension can start with browser.storage locally

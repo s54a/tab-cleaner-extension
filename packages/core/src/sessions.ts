@@ -40,8 +40,7 @@ export function trimSessions(
 ): CleanSession[] {
   const maxTabs = Math.max(1, limits.maxSavedTabs || 1000);
   const maxSessions = Math.max(1, limits.maxSessions || 200);
-  const cutoff =
-    limits.maxAgeDays > 0 ? now - limits.maxAgeDays * 24 * 60 * 60 * 1000 : null;
+  const cutoff = limits.maxAgeDays > 0 ? now - limits.maxAgeDays * 24 * 60 * 60 * 1000 : null;
 
   const sorted = [...sessions]
     .filter((s) => {
@@ -64,7 +63,6 @@ export function trimSessions(
       totalTabs += session.tabs.length;
     } else if (kept.length === 0) {
       kept.push({ ...session, tabs: session.tabs.slice(0, remaining) });
-      totalTabs += remaining;
       break;
     } else {
       break;
