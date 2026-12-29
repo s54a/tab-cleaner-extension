@@ -4,10 +4,17 @@ import {
   buildClipboardExport,
   buildFileExport,
   type CleanSession,
+  dedupeAllSessions,
+  extractTabsByKey,
+  findDuplicateTabs,
   groupByWebsite,
+  isPaused,
   mergeSessions,
   migrateLegacySaved,
+  nextMorningTimestamp,
   parseImportJson,
+  PAUSED_INDEFINITELY,
+  pruneTrash,
   removeTabsByKey,
   tabSelectionKey,
   trimSessions,
@@ -166,5 +173,71 @@ describe("trimSessions", () => {
       now,
     );
     expect(trimmed.map((s) => s.id)).toEqual(["fresh"]);
+  });
+});
+
+describe("recycle bin, pause, and duplicates", () => {
+  test("extractTabsByKey splits remaining and removed sessions for Recycle Bin", () => {
+    const res = extractTabsByKey(sampleSessions, new Set([tabSelectionKey("s1", "t1")]));
+    expect(res.removedCount).toBe(1);
+    expect(res.removed[0]?.tabs.map((t) => t.id)).toEqual(["t1"]);
+    expect(res.remaining[0]?.tabs.map((t) => t.id)).toEqual(["t2"]);
+  });
+
+  test("pruneTrash drops entries older than retention window", () => {
+    const now = 40 * 24 * 60 * 60 * 1000;
+    const pruned = pruneTrash(
+      [
+        { id: "old", deletedAt: 1000, label: "Old", sessions: sampleSessions },
+        { id: "new", deletedAt: now - 1000, label: "New", sessions: sampleSessions },
+      ],
+      30,
+      now,
+    );
+    expect(pruned.map((i) => i.id)).toEqual(["new"]);
+  });
+
+  test("isPaused supports indefinite sentinel and nextMorningTimestamp picks future time", () => {
+    expect(isPaused(PAUSED_INDEFINITELY)).toBe(true);
+    expect(isPaused(null)).toBe(false);
+    const now = Date.now();
+    expect(nextMorningTimestamp(now)).toBeGreaterThan(now);
+  });
+
+  test("findDuplicateTabs keeps pinned and active tabs over duplicates", () => {
+    const dups = findDuplicateTabs(
+      [
+        { id: 1, url: "https://example.com/page#a", pinned: false },
+        { id: 2, url: "https://example.com/page#b", pinned: true },
+        { id: 3, url: "https://example.com/page/", pinned: false },
+        { id: 4, url: "https://other.com", pinned: false },
+      ],
+      new Set([3]),
+    );
+    expect(dups.map((d) => d.id)).toEqual([1]);
+  });
+
+  test("dedupeAllSessions removes older duplicate URLs across sessions", () => {
+    const dupSessions: CleanSession[] = [
+      {
+        id: "newest",
+        closedAt: 2000,
+        reason: "manual",
+        tabs: [{ id: "a", url: "https://x.com/home#top", title: "X New" }],
+      },
+      {
+        id: "older",
+        closedAt: 1000,
+        reason: "timer",
+        tabs: [
+          { id: "b", url: "https://x.com/home/", title: "X Old" },
+          { id: "c", url: "https://linkedin.com/", title: "LI" },
+        ],
+      },
+    ];
+    const res = dedupeAllSessions(dupSessions);
+    expect(res.removedCount).toBe(1);
+    expect(res.sessions.length).toBe(2);
+    expect(res.sessions[1]?.tabs.map((t) => t.id)).toEqual(["c"]);
   });
 });

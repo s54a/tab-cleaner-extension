@@ -1,4 +1,12 @@
-import type { CleanReason, CleanSession, SavedTab, WebsiteGroup } from "./types";
+import {
+  type CleanReason,
+  type CleanSession,
+  PAUSED_INDEFINITELY,
+  type SavedTab,
+  TRASH_RETENTION_DAYS,
+  type TrashedItem,
+  type WebsiteGroup,
+} from "./types";
 
 export function makeId(prefix = "id", ts = Date.now()): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -157,5 +165,136 @@ export function dedupeSessionTabs(tabs: SavedTab[]): SavedTab[] {
 }
 
 export function isPaused(pausedUntil: number | null, now = Date.now()): boolean {
+  if (pausedUntil === PAUSED_INDEFINITELY) return true;
   return typeof pausedUntil === "number" && pausedUntil > now;
+}
+
+export function nextMorningTimestamp(now = Date.now(), hour = 9): number {
+  const d = new Date(now);
+  d.setHours(hour, 0, 0, 0);
+  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+export function pruneTrash(
+  items: TrashedItem[],
+  retentionDays = TRASH_RETENTION_DAYS,
+  now = Date.now(),
+): TrashedItem[] {
+  const cutoff = now - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000;
+  return [...items]
+    .filter((item) => item && Array.isArray(item.sessions) && item.sessions.length > 0 && item.deletedAt >= cutoff)
+    .sort((a, b) => b.deletedAt - a.deletedAt)
+    .slice(0, 100);
+}
+
+export function extractTabsByKey(
+  sessions: CleanSession[],
+  selectedKeys: ReadonlySet<string>,
+): { remaining: CleanSession[]; removed: CleanSession[]; removedCount: number } {
+  let removedCount = 0;
+  const remaining: CleanSession[] = [];
+  const removed: CleanSession[] = [];
+
+  for (const session of sessions) {
+    const keptTabs: SavedTab[] = [];
+    const droppedTabs: SavedTab[] = [];
+    for (const tab of session.tabs) {
+      if (selectedKeys.has(tabSelectionKey(session.id, tab.id))) {
+        droppedTabs.push(tab);
+        removedCount += 1;
+      } else {
+        keptTabs.push(tab);
+      }
+    }
+    if (keptTabs.length > 0) remaining.push({ ...session, tabs: keptTabs });
+    if (droppedTabs.length > 0) removed.push({ ...session, tabs: droppedTabs });
+  }
+
+  return { remaining, removed, removedCount };
+}
+
+export function normalizeUrlForDedupe(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl);
+    u.hash = "";
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return rawUrl.trim();
+  }
+}
+
+export interface DuplicateCandidate {
+  id: number;
+  url: string;
+  title?: string;
+  pinned?: boolean;
+  audible?: boolean;
+}
+
+/**
+ * Find duplicate open tabs sharing the same normalized URL (ignoring `#hash`).
+ * Prefers keeping pinned, audible, or active tabs over plain duplicates.
+ */
+export function findDuplicateTabs<T extends DuplicateCandidate>(
+  tabs: T[],
+  activeIds: ReadonlySet<number> = new Set(),
+): T[] {
+  const groups = new Map<string, T[]>();
+  for (const tab of tabs) {
+    if (!tab.url) continue;
+    const key = normalizeUrlForDedupe(tab.url);
+    const list = groups.get(key);
+    if (list) list.push(tab);
+    else groups.set(key, [tab]);
+  }
+
+  const duplicates: T[] = [];
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    // Rank keeper first: pinned > active > audible > original order.
+    const ranked = [...group].sort((a, b) => {
+      const score = (t: T) =>
+        (t.pinned ? 4 : 0) + (activeIds.has(t.id) ? 2 : 0) + (t.audible ? 1 : 0);
+      return score(b) - score(a);
+    });
+    for (let i = 1; i < ranked.length; i++) {
+      const candidate = ranked[i];
+      if (candidate && !candidate.pinned && !activeIds.has(candidate.id)) {
+        duplicates.push(candidate);
+      }
+    }
+  }
+  return duplicates;
+}
+
+/**
+ * Remove duplicate URLs across archived sessions, keeping the newest occurrence.
+ */
+export function dedupeAllSessions(sessions: CleanSession[]): {
+  sessions: CleanSession[];
+  removedCount: number;
+} {
+  const sorted = [...sessions].sort((a, b) => b.closedAt - a.closedAt);
+  const seen = new Set<string>();
+  let removedCount = 0;
+  const next: CleanSession[] = [];
+
+  for (const session of sorted) {
+    const keptTabs: SavedTab[] = [];
+    for (const tab of session.tabs) {
+      const key = normalizeUrlForDedupe(tab.url);
+      if (seen.has(key)) {
+        removedCount += 1;
+        continue;
+      }
+      seen.add(key);
+      keptTabs.push(tab);
+    }
+    if (keptTabs.length > 0) {
+      next.push({ ...session, tabs: keptTabs });
+    }
+  }
+
+  return { sessions: next, removedCount };
 }

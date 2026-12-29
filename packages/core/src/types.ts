@@ -16,6 +16,13 @@ export interface CleanSession {
   tabs: SavedTab[];
 }
 
+export interface TrashedItem {
+  id: string;
+  deletedAt: number;
+  label: string;
+  sessions: CleanSession[];
+}
+
 export interface CleanerSettings {
   patterns: string;
   excludePatterns: string;
@@ -23,6 +30,7 @@ export interface CleanerSettings {
   cleanOnStartup: boolean;
   skipPlaying: boolean;
   skipActive: boolean;
+  /** `null` = active, `-1` = paused indefinitely, epoch ms = paused until timestamp */
   pausedUntil: number | null;
   maxSavedTabs: number;
   maxSessions: number;
@@ -64,3 +72,5 @@ export const DEFAULT_SETTINGS: CleanerSettings = {
 export const SAFE_CLIPBOARD_MAX_BYTES = 180_000;
 export const SAFE_CLIPBOARD_MAX_TABS = 250;
 export const EXPORT_SCHEMA_VERSION = 2;
+export const TRASH_RETENTION_DAYS = 30;
+export const PAUSED_INDEFINITELY = -1;
