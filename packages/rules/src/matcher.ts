@@ -1,11 +1,19 @@
 export interface RuleEntry {
   pattern: string;
+  kind: "regex" | "wildcard" | "substring";
   test: (url: string) => boolean;
 }
 
 export interface CompiledRules {
   include: RuleEntry[];
   exclude: RuleEntry[];
+  errors: RuleValidationError[];
+}
+
+export interface RuleValidationError {
+  line: string;
+  reason: string;
+  source: "close" | "keep";
 }
 
 export interface RuleMatchResult {
@@ -19,21 +27,81 @@ export interface SanitizeResult {
   changed: boolean;
 }
 
+export interface PromoteNegativesResult {
+  patterns: string;
+  excludePatterns: string;
+  moved: string[];
+}
+
 const MALFORMED_SCHEME_RE = /^\*:\/\/https?:\/\//i;
+const REGEX_LITERAL_RE = /^\/(.+)\/([dgimsuvy]*)$/;
+
+function parseRegexLiteral(pattern: string): RegExp | null {
+  const match = REGEX_LITERAL_RE.exec(pattern);
+  if (!match || match[1] === undefined) return null;
+  const source = match[1];
+  const flags = (match[2] ?? "").replace(/g/g, "").replace(/y/g, "");
+  return new RegExp(source, flags);
+}
+
+export function isRegexPattern(pattern: string): boolean {
+  return REGEX_LITERAL_RE.test(pattern.trim());
+}
 
 /**
- * Compile a single pattern.
- * - If it contains "*", treat "*" as a wildcard matching any sequence (case-insensitive full match).
- * - Otherwise, match as a case-insensitive substring.
+ * Compile a single pattern:
+ * - `/pattern/flags` -> universal JavaScript RegExp (case-sensitive unless `i` flag given)
+ * - Contains `*` -> wildcard full URL match (case-insensitive)
+ * - Otherwise -> plain substring match (case-insensitive)
  */
 export function toMatcher(pattern: string): (url: string) => boolean {
-  if (!pattern.includes("*")) {
-    const needle = pattern.toLowerCase();
-    return (url) => url.toLowerCase().includes(needle);
+  const entry = buildRuleEntry(pattern);
+  return entry.entry ? entry.entry.test : () => false;
+}
+
+function buildRuleEntry(
+  pattern: string,
+): { entry: RuleEntry; error?: undefined } | { entry: null; error: string } {
+  const trimmed = pattern.trim();
+  if (REGEX_LITERAL_RE.test(trimmed)) {
+    try {
+      const re = parseRegexLiteral(trimmed);
+      if (!re) return { entry: null, error: "Invalid regex syntax" };
+      return {
+        entry: {
+          pattern: trimmed,
+          kind: "regex",
+          test: (url) => re.test(url),
+        },
+      };
+    } catch (err) {
+      return {
+        entry: null,
+        error: err instanceof Error ? err.message : "Invalid regex syntax",
+      };
+    }
   }
-  const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-  const re = new RegExp(`^${escaped}$`, "i");
-  return (url) => re.test(url);
+
+  if (trimmed.includes("*")) {
+    const escaped = trimmed.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    const re = new RegExp(`^${escaped}$`, "i");
+    return {
+      entry: {
+        pattern: trimmed,
+        kind: "wildcard",
+        test: (url) => re.test(url),
+      },
+    };
+  }
+
+  const needle = trimmed.toLowerCase();
+  return {
+    entry: {
+      pattern: trimmed,
+      kind: "substring",
+      test: (url) => url.toLowerCase().includes(needle),
+    },
+  };
 }
 
 /**
@@ -61,32 +129,95 @@ export function sanitizePatterns(text = ""): SanitizeResult {
 }
 
 /**
+ * Move inline negative rules (`!rule`) from Close rules into Never close (deduplicated).
+ */
+export function promoteNegatives(
+  patternsText = "",
+  excludePatternsText = "",
+): PromoteNegativesResult {
+  const patternLines = String(patternsText)
+    .split("\n")
+    .map((l) => l.replace(/\r$/, ""));
+  const excludeLines = String(excludePatternsText)
+    .split("\n")
+    .map((l) => l.replace(/\r$/, ""));
+  const existingExclude = new Set(excludeLines.map((l) => l.trim()).filter(Boolean));
+
+  const keptPatterns: string[] = [];
+  const moved: string[] = [];
+
+  for (const raw of patternLines) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("!")) {
+      const rule = trimmed.slice(1).trim();
+      if (rule) {
+        if (!existingExclude.has(rule)) {
+          excludeLines.push(rule);
+          existingExclude.add(rule);
+        }
+        moved.push(rule);
+      }
+      continue;
+    }
+    keptPatterns.push(raw);
+  }
+
+  if (moved.length === 0) {
+    return {
+      patterns: patternsText,
+      excludePatterns: excludePatternsText,
+      moved,
+    };
+  }
+
+  return {
+    patterns: keptPatterns
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
+    excludePatterns: excludeLines
+      .join("\n")
+      .replace(/^\n+|\n+$/g, "")
+      .replace(/\n{3,}/g, "\n\n"),
+    moved,
+  };
+}
+
+/**
  * Parse multiline close rules and exclude rules.
- * Lines starting with "#" are comments. Lines starting with "!" inside
- * `patternsText` act as inline exclude rules.
+ * Supports `/regex/flags`, `*` wildcards, plain substrings, `#` comments,
+ * and inline `!rule` exclusions. Invalid regexes are captured in `errors`.
  */
 export function compileRules(patternsText = "", excludePatternsText = ""): CompiledRules {
   const include: RuleEntry[] = [];
   const exclude: RuleEntry[] = [];
+  const errors: RuleValidationError[] = [];
 
   for (const raw of String(patternsText).split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
     if (line.startsWith("!")) {
       const rule = line.slice(1).trim();
-      if (rule) exclude.push({ pattern: rule, test: toMatcher(rule) });
+      if (!rule) continue;
+      const built = buildRuleEntry(rule);
+      if (built.entry) exclude.push(built.entry);
+      else errors.push({ line, reason: built.error, source: "close" });
     } else {
-      include.push({ pattern: line, test: toMatcher(line) });
+      const built = buildRuleEntry(line);
+      if (built.entry) include.push(built.entry);
+      else errors.push({ line, reason: built.error, source: "close" });
     }
   }
 
   for (const raw of String(excludePatternsText).split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
-    exclude.push({ pattern: line, test: toMatcher(line) });
+    const built = buildRuleEntry(line);
+    if (built.entry) exclude.push(built.entry);
+    else errors.push({ line, reason: built.error, source: "keep" });
   }
 
-  return { include, exclude };
+  return { include, exclude, errors };
 }
 
 /**

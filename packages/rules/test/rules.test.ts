@@ -6,8 +6,10 @@ import {
   DEFAULT_CLOSE_PATTERNS,
   DEFAULT_EXCLUDE_PATTERNS,
   isPresetActive,
+  isRegexPattern,
   KEEP_PRESETS,
   matchUrl,
+  promoteNegatives,
   sanitizePatterns,
   togglePresetLines,
 } from "../src/index";
@@ -55,6 +57,30 @@ describe("compileRules & matchUrl", () => {
     const rules = compileRules("reddit.com/r/memes");
     expect(matchUrl("https://www.REDDIT.com/r/memes/hot", rules).action).toBe("close");
     expect(matchUrl("https://www.reddit.com/r/rust", rules).action).toBe("none");
+  });
+  test("supports universal /regex/flags syntax and reports invalid regexes", () => {
+    expect(isRegexPattern("/youtube\\.com\\/(watch|shorts)/i")).toBe(true);
+    expect(isRegexPattern("*://youtube.com/*")).toBe(false);
+
+    const rules = compileRules(
+      "/^https:\\/\\/(www\\.)?youtube\\.com\\/(watch|shorts)/i\n/[unclosed/",
+      "/music\\.youtube\\.com/i",
+    );
+    expect(rules.errors.length).toBe(1);
+    expect(rules.errors[0]?.line).toBe("/[unclosed/");
+    expect(matchUrl("https://www.youtube.com/watch?v=123", rules).action).toBe("close");
+    expect(matchUrl("https://youtube.com/shorts/abc", rules).action).toBe("close");
+    expect(matchUrl("https://music.youtube.com/watch?v=123", rules).action).toBe("keep");
+  });
+
+  test("promoteNegatives moves inline !rules into excludePatterns without duplicates", () => {
+    const moved = promoteNegatives(
+      "*://*.youtube.com/watch*\n!music.youtube.com\n!/podcast/i",
+      "music.youtube.com",
+    );
+    expect(moved.moved).toEqual(["music.youtube.com", "/podcast/i"]);
+    expect(moved.patterns).toBe("*://*.youtube.com/watch*");
+    expect(moved.excludePatterns).toBe("music.youtube.com\n/podcast/i");
   });
 });
 
