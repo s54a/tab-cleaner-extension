@@ -1,6 +1,7 @@
 import {
   type CleanerSettings,
   isPaused,
+  type PaletteId,
   PAUSED_INDEFINITELY,
   type ThemeMode,
 } from "@tab-cleaner/core";
@@ -8,6 +9,50 @@ import { Copy, Download, Monitor, Moon, Pause, Play, Sun, Upload } from "lucide-
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
 import { cn, formatDate } from "@/lib/utils";
+
+const PALETTES: Array<{
+  id: PaletteId;
+  name: string;
+  desc: string;
+  light: [string, string, string];
+  dark: [string, string, string];
+}> = [
+  {
+    id: "monochrome",
+    name: "Pure Monochrome",
+    desc: "Crisp ink & paper",
+    light: ["#fafafa", "#18181b", "#15803d"],
+    dark: ["#0a0a0a", "#f4f4f5", "#4ade80"],
+  },
+  {
+    id: "cobalt",
+    name: "Zinc & Cobalt",
+    desc: "Neutral zinc & blue",
+    light: ["#f4f4f6", "#2563eb", "#059669"],
+    dark: ["#0e0f12", "#3b82f6", "#34d399"],
+  },
+  {
+    id: "emerald",
+    name: "Obsidian & Emerald",
+    desc: "Charcoal & green",
+    light: ["#f6f7f6", "#0f766e", "#16a34a"],
+    dark: ["#0d0f0e", "#10b981", "#34d399"],
+  },
+  {
+    id: "slate",
+    name: "Steel & Ice",
+    desc: "Soft Tokyo slate",
+    light: ["#f2f4f8", "#3d59a1", "#2b7a5b"],
+    dark: ["#161821", "#7aa2f7", "#9ece6a"],
+  },
+  {
+    id: "teal",
+    name: "Warm Stone & Teal",
+    desc: "Stationery & teal",
+    light: ["#f5f3ee", "#1d6a73", "#3f7d4c"],
+    dark: ["#141311", "#4db6ac", "#81c784"],
+  },
+];
 
 interface SettingsPageProps {
   draft: CleanerSettings;
@@ -22,6 +67,7 @@ interface SettingsPageProps {
   onPauseUntilTomorrow: () => void;
   onCloseDuplicates: () => void;
   onThemeChange: (theme: ThemeMode) => void;
+  onPaletteChange: (palette: PaletteId) => void;
   onOpenTransfer: (tab: "export" | "import") => void;
 }
 
@@ -38,6 +84,7 @@ export function SettingsPage({
   onPauseUntilTomorrow,
   onCloseDuplicates,
   onThemeChange,
+  onPaletteChange,
   onOpenTransfer,
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
@@ -68,38 +115,84 @@ export function SettingsPage({
       </div>
 
       {/* Appearance */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
-        <div>
-          <h2 className="text-[14px] font-semibold text-[var(--ink)]">Appearance</h2>
-          <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
-            Match your OS theme or lock to light or dark mode.
-          </p>
+      <section className="flex flex-col gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[14px] font-semibold text-[var(--ink)]">Appearance</h2>
+            <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
+              Choose light/dark mode and your color palette.
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-[5px] border border-[var(--line)] bg-[var(--rail)] p-0.5">
+            {(
+              [
+                ["system", "System", Monitor],
+                ["light", "Light", Sun],
+                ["dark", "Dark", Moon],
+              ] as const
+            ).map(([mode, label, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={draft.theme === mode}
+                onClick={() => onThemeChange(mode)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors",
+                  draft.theme === mode
+                    ? "bg-[var(--surface)] text-[var(--ink)]"
+                    : "text-[var(--muted)] hover:text-[var(--ink)]",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="inline-flex rounded-[5px] border border-[var(--line)] bg-[var(--rail)] p-0.5">
-          {(
-            [
-              ["system", "System", Monitor],
-              ["light", "Light", Sun],
-              ["dark", "Dark", Moon],
-            ] as const
-          ).map(([mode, label, Icon]) => (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={draft.theme === mode}
-              onClick={() => onThemeChange(mode)}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors",
-                draft.theme === mode
-                  ? "bg-[var(--surface)] text-[var(--ink)]"
-                  : "text-[var(--muted)] hover:text-[var(--ink)]",
-              )}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {PALETTES.map((p) => {
+            const active = (draft.palette || "monochrome") === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onPaletteChange(p.id)}
+                className={cn(
+                  "flex cursor-pointer flex-col gap-2 rounded-[6px] border p-3 text-left transition-colors",
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent-wash)]"
+                    : "border-[var(--line)] bg-[var(--rail)] hover:border-[var(--line-strong)]",
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-semibold text-[var(--ink)]">{p.name}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--muted)]">{p.desc}</span>
+                  <div className="flex items-center gap-1">
+                    {p.dark.map((hex) => (
+                      <span
+                        key={`d-${hex}`}
+                        style={{ backgroundColor: hex }}
+                        className="h-3 w-3 rounded-[2px] border border-black/15"
+                      />
+                    ))}
+                    <span className="mx-0.5 h-3 w-px bg-[var(--line-strong)]" aria-hidden="true" />
+                    {p.light.map((hex) => (
+                      <span
+                        key={`l-${hex}`}
+                        style={{ backgroundColor: hex }}
+                        className="h-3 w-3 rounded-[2px] border border-black/15"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 

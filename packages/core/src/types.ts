@@ -24,6 +24,7 @@ export interface TrashedItem {
 }
 
 export type ThemeMode = "system" | "light" | "dark";
+export type PaletteId = "monochrome" | "cobalt" | "emerald" | "slate" | "teal";
 
 export interface CleanerSettings {
   patterns: string;
@@ -38,6 +39,7 @@ export interface CleanerSettings {
   maxSessions: number;
   maxAgeDays: number;
   theme: ThemeMode;
+  palette: PaletteId;
 }
 
 export interface LegacySavedEntry {
@@ -71,6 +73,7 @@ export const DEFAULT_SETTINGS: CleanerSettings = {
   maxSessions: 200,
   maxAgeDays: 0,
   theme: "system",
+  palette: "monochrome",
 };
 
 export const SAFE_CLIPBOARD_MAX_BYTES = 180_000;

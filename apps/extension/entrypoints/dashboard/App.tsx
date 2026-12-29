@@ -9,6 +9,7 @@ import {
   makeId,
   mergeSessions,
   nextMorningTimestamp,
+  type PaletteId,
   PAUSED_INDEFINITELY,
   type SavedTab,
   type ThemeMode,
@@ -184,12 +185,19 @@ export function App() {
     } else {
       delete root.dataset.theme;
     }
-  }, [draft.theme]);
+    root.dataset.palette = draft.palette || "monochrome";
+  }, [draft.theme, draft.palette]);
 
   const handleSetTheme = async (theme: ThemeMode) => {
     setDraft((prev) => ({ ...prev, theme }));
     setSavedSettings((prev) => ({ ...prev, theme }));
     await storage.saveSettings({ theme });
+  };
+
+  const handleSetPalette = async (palette: PaletteId) => {
+    setDraft((prev) => ({ ...prev, palette }));
+    setSavedSettings((prev) => ({ ...prev, palette }));
+    await storage.saveSettings({ palette });
   };
 
   const handleCycleTheme = () => {
@@ -609,6 +617,7 @@ export function App() {
           onPauseUntilTomorrow={handlePauseUntilTomorrow}
           onCloseDuplicates={handleCloseDuplicates}
           onThemeChange={(theme) => void handleSetTheme(theme)}
+          onPaletteChange={(palette) => void handleSetPalette(palette)}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);
