@@ -23,6 +23,8 @@ export interface TrashedItem {
   sessions: CleanSession[];
 }
 
+export type ThemeMode = "system" | "light" | "dark";
+
 export interface CleanerSettings {
   patterns: string;
   excludePatterns: string;
@@ -35,6 +37,7 @@ export interface CleanerSettings {
   maxSavedTabs: number;
   maxSessions: number;
   maxAgeDays: number;
+  theme: ThemeMode;
 }
 
 export interface LegacySavedEntry {
@@ -67,6 +70,7 @@ export const DEFAULT_SETTINGS: CleanerSettings = {
   maxSavedTabs: 1000,
   maxSessions: 200,
   maxAgeDays: 0,
+  theme: "system",
 };
 
 export const SAFE_CLIPBOARD_MAX_BYTES = 180_000;

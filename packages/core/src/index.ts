@@ -41,6 +41,7 @@ export {
   SAFE_CLIPBOARD_MAX_BYTES,
   SAFE_CLIPBOARD_MAX_TABS,
   type SavedTab,
+  type ThemeMode,
   TRASH_RETENTION_DAYS,
   type TrashedItem,
   type WebsiteGroup,

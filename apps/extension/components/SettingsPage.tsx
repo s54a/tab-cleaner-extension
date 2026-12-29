@@ -1,8 +1,13 @@
-import { type CleanerSettings, isPaused, PAUSED_INDEFINITELY } from "@tab-cleaner/core";
-import { Copy, Download, Pause, Play, Upload } from "lucide-react";
+import {
+  type CleanerSettings,
+  isPaused,
+  PAUSED_INDEFINITELY,
+  type ThemeMode,
+} from "@tab-cleaner/core";
+import { Copy, Download, Monitor, Moon, Pause, Play, Sun, Upload } from "lucide-react";
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 interface SettingsPageProps {
   draft: CleanerSettings;
@@ -16,6 +21,7 @@ interface SettingsPageProps {
   onPause: (target: number | null) => void;
   onPauseUntilTomorrow: () => void;
   onCloseDuplicates: () => void;
+  onThemeChange: (theme: ThemeMode) => void;
   onOpenTransfer: (tab: "export" | "import") => void;
 }
 
@@ -31,6 +37,7 @@ export function SettingsPage({
   onPause,
   onPauseUntilTomorrow,
   onCloseDuplicates,
+  onThemeChange,
   onOpenTransfer,
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
@@ -59,6 +66,42 @@ export function SettingsPage({
           </Button>
         </div>
       </div>
+
+      {/* Appearance */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div>
+          <h2 className="text-[14px] font-semibold text-[var(--ink)]">Appearance</h2>
+          <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
+            Match your OS theme or lock to light or dark mode.
+          </p>
+        </div>
+
+        <div className="inline-flex rounded-[5px] border border-[var(--line)] bg-[var(--rail)] p-0.5">
+          {(
+            [
+              ["system", "System", Monitor],
+              ["light", "Light", Sun],
+              ["dark", "Dark", Moon],
+            ] as const
+          ).map(([mode, label, Icon]) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={draft.theme === mode}
+              onClick={() => onThemeChange(mode)}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[12px] font-medium transition-colors",
+                draft.theme === mode
+                  ? "bg-[var(--surface)] text-[var(--ink)]"
+                  : "text-[var(--muted)] hover:text-[var(--ink)]",
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       {/* Schedule & Pause */}
       <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">

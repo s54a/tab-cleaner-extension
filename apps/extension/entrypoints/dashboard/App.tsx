@@ -11,9 +11,11 @@ import {
   nextMorningTimestamp,
   PAUSED_INDEFINITELY,
   type SavedTab,
+  type ThemeMode,
   type TrashedItem,
 } from "@tab-cleaner/core";
 import { compileRules, matchUrl, promoteNegatives } from "@tab-cleaner/rules";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArchiveView } from "@/components/ArchiveView";
@@ -174,6 +176,28 @@ export function App() {
       browser.tabs.onUpdated.removeListener(onTabsChange);
     };
   }, [draft, refreshOpenMatches]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (draft.theme === "light" || draft.theme === "dark") {
+      root.dataset.theme = draft.theme;
+    } else {
+      delete root.dataset.theme;
+    }
+  }, [draft.theme]);
+
+  const handleSetTheme = async (theme: ThemeMode) => {
+    setDraft((prev) => ({ ...prev, theme }));
+    setSavedSettings((prev) => ({ ...prev, theme }));
+    await storage.saveSettings({ theme });
+  };
+
+  const handleCycleTheme = () => {
+    const order: ThemeMode[] = ["system", "light", "dark"];
+    const next = order[(order.indexOf(draft.theme) + 1) % order.length] ?? "system";
+    void handleSetTheme(next);
+    showToast(`Theme: ${next}`);
+  };
 
   const isDirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(savedSettings),
@@ -517,6 +541,23 @@ export function App() {
             </span>
           </div>
 
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleCycleTheme}
+            aria-label={`Theme: ${draft.theme}. Click to switch`}
+            title={`Theme: ${draft.theme} (click to cycle)`}
+            className="h-8 w-8 p-0"
+          >
+            {draft.theme === "light" ? (
+              <Sun className="h-4 w-4" />
+            ) : draft.theme === "dark" ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Monitor className="h-4 w-4" />
+            )}
+          </Button>
+
           <Button variant="accent" disabled={cleaning} onClick={handleCleanNow}>
             {cleaning ? "Cleaning…" : "Clean now"}
           </Button>
@@ -567,6 +608,7 @@ export function App() {
           onPause={handlePause}
           onPauseUntilTomorrow={handlePauseUntilTomorrow}
           onCloseDuplicates={handleCloseDuplicates}
+          onThemeChange={(theme) => void handleSetTheme(theme)}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);
