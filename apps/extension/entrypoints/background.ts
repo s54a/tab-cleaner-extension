@@ -55,22 +55,32 @@ async function getMatchingTabs() {
   return { settings, matched };
 }
 
+function getActionApi() {
+  const api = browser as unknown as {
+    action?: typeof browser.action;
+    browserAction?: typeof browser.action;
+  };
+  return api.action ?? api.browserAction;
+}
+
 async function updateBadge(): Promise<void> {
   try {
+    const actionApi = getActionApi();
+    if (!actionApi) return;
     const { settings, matched } = await getMatchingTabs();
     if (isPaused(settings.pausedUntil)) {
-      await browser.action.setBadgeText({ text: "II" });
-      await browser.action.setBadgeBackgroundColor({ color: "#78736a" });
+      await actionApi.setBadgeText({ text: "II" });
+      await actionApi.setBadgeBackgroundColor({ color: "#78736a" });
       return;
     }
 
     if (matched.length > 0) {
-      await browser.action.setBadgeText({
+      await actionApi.setBadgeText({
         text: matched.length > 99 ? "99+" : String(matched.length),
       });
-      await browser.action.setBadgeBackgroundColor({ color: "#d44a24" });
+      await actionApi.setBadgeBackgroundColor({ color: "#d44a24" });
     } else {
-      await browser.action.setBadgeText({ text: "" });
+      await actionApi.setBadgeText({ text: "" });
     }
   } catch {
     // Ignore badge errors on restricted browser states.
@@ -246,7 +256,8 @@ async function scheduleAlarms(): Promise<void> {
 }
 
 export default defineBackground(() => {
-  browser.action.onClicked.addListener(() => {
+  const actionApi = getActionApi();
+  actionApi?.onClicked.addListener(() => {
     void openDashboardTab();
   });
 

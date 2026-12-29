@@ -32,6 +32,10 @@ export default defineConfig({
           128: "icons/icon-128.png",
         },
       },
+      options_ui: {
+        page: "dashboard.html",
+        open_in_tab: true,
+      },
       commands: {
         "clean-now": {
           suggested_key: {
