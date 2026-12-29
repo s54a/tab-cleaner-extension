@@ -1,0 +1,31 @@
+{
+  "name": "@tab-cleaner/api",
+  "version": "2.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:dry-run": "wrangler deploy --dry-run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply tab-cleaner-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply tab-cleaner-db --remote",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^0.19.10",
+    "@scalar/hono-api-reference": "^0.9.34",
+    "@tab-cleaner/core": "workspace:*",
+    "@tab-cleaner/rules": "workspace:*",
+    "better-auth": "^1.3.0",
+    "drizzle-orm": "^0.44.0",
+    "hono": "^4.7.10",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250501.0",
+    "drizzle-kit": "^0.31.0",
+    "wrangler": "^4.14.0"
+  }
+}

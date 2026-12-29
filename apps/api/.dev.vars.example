@@ -1,0 +1,21 @@
+# Required: random 32+ char secret (e.g. `openssl rand -base64 32`)
+BETTER_AUTH_SECRET=replace-with-a-strong-random-secret
+
+# Public URL where this Worker runs
+BETTER_AUTH_URL=http://localhost:8787
+
+# Comma-separated email allowlist (only these accounts can sign in)
+# Example: ALLOWED_EMAILS=you@gmail.com,second@gmail.com
+ALLOWED_EMAILS=you@example.com
+
+# Comma-separated allowed CORS / trusted origins (extension IDs or web origins)
+ALLOWED_ORIGINS=chrome-extension://kldfoeangmcleiigffomblapkeocglba,http://localhost:3000
+
+# Set "true" locally for Scalar UI (/docs) and OpenAPI JSON (/openapi.json); keep "false" in prod
+ENABLE_DOCS=true
+
+# OAuth providers (configure at least one; Google & GitHub supported)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=

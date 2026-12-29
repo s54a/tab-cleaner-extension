@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tab-cleaner-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tab-cleaner-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "drizzle",
+    },
+  ],
+  "vars": {
+    "ENABLE_DOCS": "false",
+    "ALLOWED_EMAILS": "",
+    "ALLOWED_ORIGINS": "chrome-extension://kldfoeangmcleiigffomblapkeocglba",
+  },
+}
