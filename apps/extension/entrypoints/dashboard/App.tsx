@@ -342,14 +342,16 @@ export function App() {
     );
   };
 
-  const handlePauseUntilTomorrow = async () => {
-    const pausedUntil = nextMorningTimestamp(Date.now(), 9);
+  const handlePauseUntilTimestamp = async (pausedUntil: number) => {
     const saved = await storage.saveSettings({ pausedUntil });
     setSavedSettings(saved);
     setDraft(saved);
     void browser.runtime.sendMessage({ type: "update-badge" });
     showToast(`Paused until ${formatDate(pausedUntil)}`);
   };
+
+  const handlePauseUntilTomorrow = () =>
+    handlePauseUntilTimestamp(nextMorningTimestamp(Date.now(), 9));
 
   const handleCleanNow = async () => {
     setCleaning(true);
@@ -693,6 +695,7 @@ export function App() {
           onDiscard={handleDiscard}
           onPause={handlePause}
           onPauseUntilTomorrow={handlePauseUntilTomorrow}
+          onPauseUntilTimestamp={(ts) => void handlePauseUntilTimestamp(ts)}
           onCloseDuplicates={handleCloseDuplicates}
           onThemeChange={(theme) => void handleSetTheme(theme)}
           onPaletteChange={(palette) => void handleSetPalette(palette)}

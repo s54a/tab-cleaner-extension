@@ -19,6 +19,7 @@ import {
   Sun,
   Upload,
 } from "lucide-react";
+import { useState } from "react";
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
 import { APP_VERSION, ISSUES_URL, RELEASES_URL, REPO_URL } from "@/lib/constants";
@@ -80,6 +81,7 @@ interface SettingsPageProps {
   onDiscard: () => void;
   onPause: (target: number | null) => void;
   onPauseUntilTomorrow: () => void;
+  onPauseUntilTimestamp: (ts: number) => void;
   onCloseDuplicates: () => void;
   onThemeChange: (theme: ThemeMode) => void;
   onPaletteChange: (palette: PaletteId) => void;
@@ -100,6 +102,7 @@ export function SettingsPage({
   onDiscard,
   onPause,
   onPauseUntilTomorrow,
+  onPauseUntilTimestamp,
   onCloseDuplicates,
   onThemeChange,
   onPaletteChange,
@@ -108,6 +111,25 @@ export function SettingsPage({
   onOpenTransfer,
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
+  const [showCustomPause, setShowCustomPause] = useState(false);
+  const [customPauseValue, setCustomPauseValue] = useState(() => {
+    const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
+    d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
+  const [customPauseError, setCustomPauseError] = useState("");
+
+  const handleApplyCustomPause = () => {
+    const ts = Date.parse(customPauseValue);
+    if (!Number.isFinite(ts) || ts <= Date.now()) {
+      setCustomPauseError("Pick a date and time in the future.");
+      return;
+    }
+    setCustomPauseError("");
+    setShowCustomPause(false);
+    onPauseUntilTimestamp(ts);
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-[780px] flex-col gap-6 px-5 py-6 md:px-8">
@@ -348,10 +370,50 @@ export function SettingsPage({
                 <Button variant="outline" size="sm" onClick={() => onPause(PAUSED_INDEFINITELY)}>
                   Indefinitely
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-expanded={showCustomPause}
+                  onClick={() => {
+                    setCustomPauseError("");
+                    setShowCustomPause((v) => !v);
+                  }}
+                >
+                  Custom…
+                </Button>
               </>
             )}
           </div>
         </div>
+
+        {!paused && showCustomPause && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-4 py-3">
+            <label
+              htmlFor="customPauseUntil"
+              className="text-[13px] font-medium text-[var(--ink-2)]"
+            >
+              Pause until
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="customPauseUntil"
+                type="datetime-local"
+                value={customPauseValue}
+                onChange={(e) => {
+                  setCustomPauseValue(e.target.value);
+                  setCustomPauseError("");
+                }}
+                className="rounded-[5px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              <Button variant="ink" size="sm" onClick={handleApplyCustomPause}>
+                Pause
+              </Button>
+            </div>
+            {customPauseError && (
+              <p className="w-full text-[12px] text-[var(--danger)]">{customPauseError}</p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Guards */}
