@@ -1,0 +1,79 @@
+import {
+  type CleanerSettings,
+  type CleanSession,
+  DEFAULT_SETTINGS,
+  type LegacySavedEntry,
+  migrateLegacySaved,
+  normalizeSessions,
+  type StorageAdapter,
+  trimSessions,
+} from "@tab-cleaner/core";
+import { sanitizePatterns } from "@tab-cleaner/rules";
+
+const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as Array<keyof CleanerSettings>;
+
+/**
+ * Local browser.storage implementation of StorageAdapter.
+ * Future cloud sync (Cloudflare Worker + DB) can wrap or replace this class
+ * without changing rules or UI components.
+ */
+export class BrowserStorageAdapter implements StorageAdapter {
+  async getSettings(): Promise<CleanerSettings> {
+    const raw = await browser.storage.sync.get(SETTINGS_KEYS as unknown as string[]);
+    const merged: CleanerSettings = {
+      ...DEFAULT_SETTINGS,
+      ...(raw as Partial<CleanerSettings>),
+    };
+
+    const cleaned = sanitizePatterns(merged.patterns);
+    if (cleaned.changed) {
+      merged.patterns = cleaned.text;
+      await browser.storage.sync.set({ patterns: cleaned.text });
+    }
+
+    return merged;
+  }
+
+  async saveSettings(patch: Partial<CleanerSettings>): Promise<CleanerSettings> {
+    const current = await this.getSettings();
+    const next: CleanerSettings = {
+      ...current,
+      ...patch,
+    };
+
+    const cleaned = sanitizePatterns(next.patterns);
+    next.patterns = cleaned.text;
+
+    await browser.storage.sync.set(next as unknown as Record<string, unknown>);
+    return next;
+  }
+
+  async getSessions(): Promise<CleanSession[]> {
+    const raw = await browser.storage.local.get(["saved", "sessions"]);
+    const legacy = Array.isArray(raw.saved)
+      ? migrateLegacySaved(raw.saved as LegacySavedEntry[])
+      : [];
+    const existing = normalizeSessions(raw.sessions);
+
+    if (raw.saved !== undefined) {
+      const merged = [...existing, ...legacy].sort((a, b) => b.closedAt - a.closedAt);
+      await browser.storage.local.set({ sessions: merged });
+      await browser.storage.local.remove("saved");
+      return merged;
+    }
+
+    return existing;
+  }
+
+  async saveSessions(sessions: CleanSession[]): Promise<void> {
+    const settings = await this.getSettings();
+    const trimmed = trimSessions(sessions, {
+      maxSavedTabs: settings.maxSavedTabs,
+      maxSessions: settings.maxSessions,
+      maxAgeDays: settings.maxAgeDays,
+    });
+    await browser.storage.local.set({ sessions: trimmed });
+  }
+}
+
+export const storage = new BrowserStorageAdapter();
