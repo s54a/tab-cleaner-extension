@@ -278,8 +278,8 @@ export function ArchiveView({
   return (
     <main className="flex min-w-0 flex-col pb-24" aria-label="Closed tab archive">
       {/* Toolbar */}
-      <div className="sticky top-[54px] z-20 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg)] px-5 py-2.5 md:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="sticky top-[54px] z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2.5 md:px-6">
+        <div className="flex min-w-[260px] flex-1 items-center gap-2">
           {/* View mode switch */}
           <div className="inline-flex shrink-0 rounded-[5px] border border-[var(--line)] bg-[var(--rail)] p-0.5">
             {(["sessions", "websites", "bin"] as const).map((mode) => (
@@ -330,7 +330,7 @@ export function ArchiveView({
           )}
         </div>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex flex-wrap items-center gap-0.5">
           {view === "bin" ? (
             <Button
               variant="danger"

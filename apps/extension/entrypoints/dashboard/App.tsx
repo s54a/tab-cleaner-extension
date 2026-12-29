@@ -713,8 +713,8 @@ export function App() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3.5">
-          <div className="hidden items-center gap-2 font-mono text-[12.5px] text-[var(--muted)] tabular-nums lg:flex">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <div className="hidden items-center gap-2 font-mono text-[12.5px] whitespace-nowrap text-[var(--muted)] tabular-nums xl:flex">
             <span>
               <strong className="font-semibold text-[var(--ink)]">{sessions.length}</strong>{" "}
               sessions
