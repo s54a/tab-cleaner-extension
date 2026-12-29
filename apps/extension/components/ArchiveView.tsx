@@ -4,6 +4,7 @@ import {
   groupByWebsite,
   type SavedTab,
   tabSelectionKey,
+  type TrashedItem,
 } from "@tab-cleaner/core";
 import { ChevronRight, FolderPlus, RotateCcw, Search, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { SiteFavicon } from "@/components/SiteFavicon";
 import { Button } from "@/components/ui/primitives";
 import { cn, formatDate, formatRelative } from "@/lib/utils";
 
-type ViewMode = "sessions" | "websites";
+type ViewMode = "sessions" | "websites" | "bin";
 
 interface FlatEntry {
   key: string;
@@ -23,19 +24,29 @@ interface FlatEntry {
 
 interface ArchiveViewProps {
   sessions: CleanSession[];
+  trash: TrashedItem[];
   onRestoreTabs: (tabs: SavedTab[], label: string, asGroup?: boolean) => Promise<void>;
   onDeleteByKeys: (keys: Set<string>, label: string) => Promise<void>;
   onDeleteSession: (session: CleanSession) => Promise<void>;
+  onDedupeArchive: () => Promise<void>;
   onClearAll: () => Promise<void>;
+  onRestoreTrashItem: (item: TrashedItem) => Promise<void>;
+  onPurgeTrashItem: (item: TrashedItem) => Promise<void>;
+  onEmptyTrash: () => Promise<void>;
   onOpenTransfer: (tab: "export" | "import") => void;
 }
 
 export function ArchiveView({
   sessions,
+  trash,
   onRestoreTabs,
   onDeleteByKeys,
   onDeleteSession,
+  onDedupeArchive,
   onClearAll,
+  onRestoreTrashItem,
+  onPurgeTrashItem,
+  onEmptyTrash,
   onOpenTransfer,
 }: ArchiveViewProps) {
   const [view, setView] = useState<ViewMode>("sessions");
@@ -71,8 +82,8 @@ export function ArchiveView({
 
   const websiteGroups = useMemo(() => groupByWebsite(filteredSessions), [filteredSessions]);
 
-  // Ordered visible keys for Shift+Click range selection & Ctrl+A.
   const visibleEntries = useMemo<FlatEntry[]>(() => {
+    if (view === "bin") return [];
     if (view === "sessions") {
       return filteredSessions.flatMap((s) =>
         s.tabs.map((tab) => ({
@@ -93,7 +104,6 @@ export function ArchiveView({
     );
   }, [filteredSessions, websiteGroups, view]);
 
-  // Drop stale selection keys if tabs were deleted.
   useEffect(() => {
     const valid = new Set(sessions.flatMap((s) => s.tabs.map((t) => tabSelectionKey(s.id, t.id))));
     setSelected((prev) => {
@@ -145,7 +155,9 @@ export function ArchiveView({
   const currentGroupIds =
     view === "sessions"
       ? filteredSessions.map((s) => s.id)
-      : websiteGroups.map((g) => `site:${g.domain}`);
+      : view === "websites"
+        ? websiteGroups.map((g) => `site:${g.domain}`)
+        : [];
 
   const allExpanded = currentGroupIds.length > 0 && currentGroupIds.every((id) => expanded.has(id));
 
@@ -253,7 +265,7 @@ export function ArchiveView({
           variant="danger"
           size="sm"
           className="h-6 w-6 p-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-          title="Remove tab"
+          title="Move tab to recycle bin"
           aria-label={`Remove ${tab.title}`}
           onClick={() => void onDeleteByKeys(new Set([key]), "tab")}
         >
@@ -270,82 +282,161 @@ export function ArchiveView({
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {/* View mode switch */}
           <div className="inline-flex shrink-0 rounded-[5px] border border-[var(--line)] bg-[var(--rail)] p-0.5">
-            {(["sessions", "websites"] as const).map((mode) => (
+            {(["sessions", "websites", "bin"] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
-                onClick={() => setView(mode)}
+                onClick={() => {
+                  setView(mode);
+                  setSelected(new Set());
+                }}
                 className={cn(
-                  "cursor-pointer rounded-[4px] px-2.5 py-1 text-[12px] font-medium capitalize transition-colors",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[12px] font-medium capitalize transition-colors",
                   view === mode
                     ? "bg-[var(--surface)] text-[var(--ink)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
                 )}
               >
-                {mode}
+                <span>{mode}</span>
+                {mode === "bin" && trash.length > 0 && (
+                  <span className="font-mono text-[10px] text-[var(--muted)] tabular-nums">
+                    {trash.length}
+                  </span>
+                )}
               </button>
             ))}
           </div>
 
-          <div className="relative max-w-[360px] min-w-[160px] flex-1">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
-              aria-hidden="true"
-            />
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter titles or URLs"
-              className="w-full rounded-[5px] border border-[var(--line)] bg-[var(--surface)] py-1.5 pr-7 pl-8 text-[12.5px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
-            />
-            {!query && (
-              <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-[3px] border border-[var(--line-strong)] px-1 py-0.5 font-mono text-[9.5px] leading-none text-[var(--muted)]">
-                /
-              </kbd>
-            )}
-          </div>
+          {view !== "bin" && (
+            <div className="relative max-w-[360px] min-w-[160px] flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Filter titles or URLs"
+                className="w-full rounded-[5px] border border-[var(--line)] bg-[var(--surface)] py-1.5 pr-7 pl-8 text-[12.5px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+              />
+              {!query && (
+                <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-[3px] border border-[var(--line-strong)] px-1 py-0.5 font-mono text-[9.5px] leading-none text-[var(--muted)]">
+                  /
+                </kbd>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-0.5">
-          {currentGroupIds.length > 0 && !trimmedQuery && (
-            <Button variant="ghost" size="sm" onClick={toggleAllGroups}>
-              {allExpanded ? "Collapse all" : "Expand all"}
+          {view === "bin" ? (
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={trash.length === 0}
+              onClick={() => void onEmptyTrash()}
+            >
+              Empty bin
             </Button>
+          ) : (
+            <>
+              {currentGroupIds.length > 0 && !trimmedQuery && (
+                <Button variant="ghost" size="sm" onClick={toggleAllGroups}>
+                  {allExpanded ? "Collapse all" : "Expand all"}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={sessions.length === 0}
+                onClick={() => void onDedupeArchive()}
+                title="Collapse duplicate URLs across sessions"
+              >
+                Dedupe
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={sessions.length === 0}
+                onClick={handleRestoreAll}
+              >
+                Restore all
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => onOpenTransfer("import")}>
+                Import
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={sessions.length === 0}
+                onClick={() => onOpenTransfer("export")}
+              >
+                Export
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                disabled={sessions.length === 0}
+                onClick={() => void onClearAll()}
+              >
+                Clear
+              </Button>
+            </>
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={sessions.length === 0}
-            onClick={handleRestoreAll}
-          >
-            Restore all
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onOpenTransfer("import")}>
-            Import
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={sessions.length === 0}
-            onClick={() => onOpenTransfer("export")}
-          >
-            Export
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={sessions.length === 0}
-            onClick={() => void onClearAll()}
-          >
-            Clear
-          </Button>
         </div>
       </div>
 
-      {/* Empty states */}
-      {sessions.length === 0 ? (
+      {/* Bin view */}
+      {view === "bin" ? (
+        trash.length === 0 ? (
+          <div className="px-6 py-20 text-center">
+            <h3 className="text-[15px] font-semibold text-[var(--ink)]">Recycle bin is empty</h3>
+            <p className="mx-auto mt-1.5 max-w-[360px] text-[13px] text-[var(--muted)]">
+              Deleted tabs and sessions stay here for 30 days so you can restore them anytime.
+            </p>
+          </div>
+        ) : (
+          <div>
+            {trash.map((item) => {
+              const count = item.sessions.reduce((sum, s) => sum + s.tabs.length, 0);
+              return (
+                <section
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3 transition-colors hover:bg-[var(--hover)] md:px-6"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <Trash2 className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
+                    <span className="truncate text-[13.5px] font-medium text-[var(--ink)]">
+                      {item.label}
+                    </span>
+                    <span className="font-mono text-[11.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
+                      {count} {count === 1 ? "tab" : "tabs"}
+                    </span>
+                    <span className="text-[12px] whitespace-nowrap text-[var(--muted)]">
+                      deleted {formatRelative(item.deletedAt)}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void onRestoreTrashItem(item)}
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Restore
+                    </Button>
+                    <Button variant="danger" size="sm" onClick={() => void onPurgeTrashItem(item)}>
+                      Delete forever
+                    </Button>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )
+      ) : sessions.length === 0 ? (
         <div className="px-6 py-20 text-center">
           <h3 className="text-[15px] font-semibold text-[var(--ink)]">Archive is empty</h3>
           <p className="mx-auto mt-1.5 max-w-[360px] text-[13px] text-[var(--muted)]">
@@ -438,8 +529,8 @@ export function ArchiveView({
                       variant="danger"
                       size="sm"
                       className="h-7 w-7 p-0"
-                      title="Remove session"
-                      aria-label="Remove session"
+                      title="Move session to recycle bin"
+                      aria-label="Move session to recycle bin"
                       onClick={() => {
                         if (trimmedQuery) {
                           void onDeleteByKeys(keys, `${keys.size} tabs`);
@@ -529,8 +620,8 @@ export function ArchiveView({
                       variant="danger"
                       size="sm"
                       className="h-7 w-7 p-0"
-                      title={`Remove all ${group.domain} tabs`}
-                      aria-label={`Remove all ${group.domain} tabs`}
+                      title={`Move all ${group.domain} tabs to recycle bin`}
+                      aria-label={`Move all ${group.domain} tabs to recycle bin`}
                       onClick={() => void onDeleteByKeys(groupKeys, group.domain)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -556,7 +647,7 @@ export function ArchiveView({
       )}
 
       {/* Selection action bar */}
-      {selected.size > 0 && (
+      {selected.size > 0 && view !== "bin" && (
         <div
           role="region"
           aria-label="Selected tabs actions"
@@ -610,8 +701,7 @@ export function ArchiveView({
         </div>
       )}
 
-      {/* Subtle hint for Ctrl+Click discovery when nothing is selected */}
-      {selected.size === 0 && visibleEntries.length > 0 && (
+      {selected.size === 0 && visibleEntries.length > 0 && view !== "bin" && (
         <p className="mt-4 px-6 font-mono text-[10.5px] text-[var(--muted)] opacity-75">
           Tip: Ctrl/Cmd+Click tabs to multi-select · Shift+Click for range · Ctrl/Cmd+A to select
           visible · Ctrl/Cmd+S to save rules

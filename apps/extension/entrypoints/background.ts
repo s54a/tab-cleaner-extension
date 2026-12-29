@@ -1,8 +1,10 @@
 import {
   type CleanReason,
   type CleanSession,
+  findDuplicateTabs,
   isPaused,
   makeId,
+  PAUSED_INDEFINITELY,
   trimSessions,
 } from "@tab-cleaner/core";
 import { compileRules, matchUrl } from "@tab-cleaner/rules";
@@ -21,7 +23,7 @@ interface RestoreMessage {
 }
 
 interface BackgroundMessage {
-  type: "clean-now" | "migrate-sessions" | "update-badge" | "open-dashboard";
+  type: "clean-now" | "close-duplicates" | "migrate-sessions" | "update-badge" | "open-dashboard";
 }
 
 function getDashboardUrl(): string {
@@ -120,6 +122,57 @@ async function clean(reason: CleanReason = "manual", ignorePause = false) {
   return { closed: tabIds.length, sessionId: session.id, paused: false };
 }
 
+async function closeDuplicates() {
+  const settings = await storage.getSettings();
+  const tabs = await browser.tabs.query({});
+  let activeIds = new Set<number>();
+  if (settings.skipActive) {
+    const active = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    activeIds = new Set(active.map((t) => t.id).filter((id): id is number => id !== undefined));
+  }
+
+  const candidates = tabs
+    .filter((t): t is Browser.tabs.Tab & { id: number } => {
+      const url = t.url || t.pendingUrl || "";
+      return t.id !== undefined && Boolean(url);
+    })
+    .map((t) => ({
+      ...t,
+      url: t.url || t.pendingUrl || "",
+    }));
+
+  const duplicates = findDuplicateTabs(candidates, activeIds).filter(
+    (tab) => !(settings.skipPlaying && tab.audible),
+  );
+  if (duplicates.length === 0) {
+    return { closed: 0, sessionId: null as string | null };
+  }
+
+  const now = Date.now();
+  const existing = await storage.getSessions();
+  const session: CleanSession = {
+    id: makeId("session", now),
+    closedAt: now,
+    reason: "manual",
+    tabs: duplicates.map((tab) => ({
+      id: makeId("tab", now),
+      url: tab.url,
+      title: tab.title || tab.url,
+      ...(tab.favIconUrl ? { favIconUrl: tab.favIconUrl } : {}),
+    })),
+  };
+
+  const trimmed = trimSessions([session, ...existing], {
+    maxSavedTabs: settings.maxSavedTabs,
+    maxSessions: settings.maxSessions,
+    maxAgeDays: settings.maxAgeDays,
+  });
+  await browser.storage.local.set({ sessions: trimmed });
+  await browser.tabs.remove(duplicates.map((d) => d.id));
+  await updateBadge();
+  return { closed: duplicates.length, sessionId: session.id };
+}
+
 async function openDashboardTab(): Promise<void> {
   const url = getDashboardUrl();
   const existing = await browser.tabs.query({ url });
@@ -183,7 +236,11 @@ async function scheduleAlarms(): Promise<void> {
     browser.alarms.create(ALARM_NAME, { periodInMinutes: Math.max(1, mins) });
   }
 
-  if (typeof settings.pausedUntil === "number" && settings.pausedUntil > Date.now()) {
+  if (
+    typeof settings.pausedUntil === "number" &&
+    settings.pausedUntil !== PAUSED_INDEFINITELY &&
+    settings.pausedUntil > Date.now()
+  ) {
     browser.alarms.create(PAUSE_ALARM, { when: settings.pausedUntil });
   }
 }
@@ -263,6 +320,9 @@ export default defineBackground(() => {
 
     if (msg.type === "clean-now") {
       return clean("manual", true);
+    }
+    if (msg.type === "close-duplicates") {
+      return closeDuplicates();
     }
     if (msg.type === "migrate-sessions") {
       return storage.getSessions().then((sessions) => ({ sessions }));

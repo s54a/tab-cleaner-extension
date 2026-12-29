@@ -5,10 +5,12 @@ import {
   type LegacySavedEntry,
   migrateLegacySaved,
   normalizeSessions,
+  pruneTrash,
   type StorageAdapter,
+  type TrashedItem,
   trimSessions,
 } from "@tab-cleaner/core";
-import { sanitizePatterns } from "@tab-cleaner/rules";
+import { promoteNegatives, sanitizePatterns } from "@tab-cleaner/rules";
 
 const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as Array<keyof CleanerSettings>;
 
@@ -42,7 +44,9 @@ export class BrowserStorageAdapter implements StorageAdapter {
     };
 
     const cleaned = sanitizePatterns(next.patterns);
-    next.patterns = cleaned.text;
+    const promoted = promoteNegatives(cleaned.text, next.excludePatterns);
+    next.patterns = promoted.patterns;
+    next.excludePatterns = promoted.excludePatterns;
 
     await browser.storage.sync.set(next as unknown as Record<string, unknown>);
     return next;
@@ -73,6 +77,21 @@ export class BrowserStorageAdapter implements StorageAdapter {
       maxAgeDays: settings.maxAgeDays,
     });
     await browser.storage.local.set({ sessions: trimmed });
+  }
+
+  async getTrash(): Promise<TrashedItem[]> {
+    const raw = await browser.storage.local.get("trash");
+    const items = Array.isArray(raw.trash) ? (raw.trash as TrashedItem[]) : [];
+    const pruned = pruneTrash(items);
+    if (pruned.length !== items.length) {
+      await browser.storage.local.set({ trash: pruned });
+    }
+    return pruned;
+  }
+
+  async saveTrash(items: TrashedItem[]): Promise<void> {
+    const pruned = pruneTrash(items);
+    await browser.storage.local.set({ trash: pruned });
   }
 }
 

@@ -1,4 +1,4 @@
-import { type CleanerSettings, isPaused } from "@tab-cleaner/core";
+import { type CleanerSettings, isPaused, PAUSED_INDEFINITELY } from "@tab-cleaner/core";
 import {
   CLOSE_PRESETS,
   compileRules,
@@ -8,7 +8,7 @@ import {
   matchUrl,
   togglePresetLines,
 } from "@tab-cleaner/rules";
-import { ChevronDown, Pause, Play } from "lucide-react";
+import { ChevronDown, Copy, Pause, Play } from "lucide-react";
 import { useState } from "react";
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
@@ -19,24 +19,33 @@ export interface LiveMatchTab {
   title: string;
   url: string;
   matchedRule: string;
+  status: "close" | "keep";
 }
 
 interface RulesSidebarProps {
   draft: CleanerSettings;
   isDirty: boolean;
   openMatches: LiveMatchTab[];
+  openProtected: LiveMatchTab[];
+  duplicateCount: number;
   onChange: (patch: Partial<CleanerSettings>) => void;
   onSave: () => void;
-  onPause: (minutes: number | null) => void;
+  onPause: (target: number | null) => void;
+  onPauseUntilTomorrow: () => void;
+  onCloseDuplicates: () => void;
 }
 
 export function RulesSidebar({
   draft,
   isDirty,
   openMatches,
+  openProtected,
+  duplicateCount,
   onChange,
   onSave,
   onPause,
+  onPauseUntilTomorrow,
+  onCloseDuplicates,
 }: RulesSidebarProps) {
   const [showRetention, setShowRetention] = useState(false);
   const [showMatches, setShowMatches] = useState(false);
@@ -49,6 +58,7 @@ export function RulesSidebar({
 
   const ytmProtected = matchUrl("https://music.youtube.com/watch?v=test", rules).action !== "close";
   const paused = isPaused(draft.pausedUntil);
+  const totalPreviewCount = openMatches.length + openProtected.length;
 
   return (
     <aside
@@ -99,7 +109,7 @@ export function RulesSidebar({
           spellCheck={false}
           value={draft.patterns}
           onChange={(e) => onChange({ patterns: e.target.value })}
-          placeholder="*://*.youtube.com/watch*"
+          placeholder="*://*.youtube.com/watch*  or  /youtube\.com\/(watch|shorts)/i"
           className="min-h-[126px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-2.5 py-2 font-mono text-[11.5px] leading-[1.55] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
         />
       </section>
@@ -155,9 +165,19 @@ export function RulesSidebar({
         />
 
         <p className="text-[11px] leading-[1.45] text-[var(--muted)]">
-          <code>*</code> wildcard · plain text matches substring · <code>!rule</code> excludes
-          inline · <code>#</code> comment
+          <code>/regex/i</code> · <code>*</code> wildcard · plain substring · <code>!rule</code>{" "}
+          auto-moves here on save · <code>#</code> comment
         </p>
+
+        {rules.errors.length > 0 && (
+          <ul className="space-y-1 rounded-r-[4px] border-l-2 border-[var(--danger)] bg-[var(--danger-wash)] px-2.5 py-1.5 text-[11px] text-[var(--danger)]">
+            {rules.errors.map((err, i) => (
+              <li key={`${err.source}-${i}`} className="font-mono">
+                {err.line}: {err.reason}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {!ytmProtected && (
           <p className="rounded-r-[4px] border-l-2 border-[var(--warn)] bg-[var(--warn-wash)] px-2.5 py-1.5 text-[11.5px] text-[var(--warn)]">
@@ -197,7 +217,7 @@ export function RulesSidebar({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {paused ? (
             <Button
               variant="outline"
@@ -207,21 +227,30 @@ export function RulesSidebar({
             >
               <Play className="h-3 w-3" />
               Resume
-              {draft.pausedUntil ? (
-                <span className="font-mono text-[10.5px] text-[var(--muted)]">
-                  (until {formatDate(draft.pausedUntil)})
-                </span>
-              ) : null}
+              <span className="font-mono text-[10.5px] text-[var(--muted)]">
+                {draft.pausedUntil === PAUSED_INDEFINITELY
+                  ? "(paused)"
+                  : draft.pausedUntil
+                    ? `(until ${formatDate(draft.pausedUntil)})`
+                    : ""}
+              </span>
             </Button>
           ) : (
             <>
               <Button variant="ghost" size="sm" className="flex-1" onClick={() => onPause(60)}>
                 <Pause className="h-3 w-3" />
-                Pause 1h
+                1h
               </Button>
-              <Button variant="ghost" size="sm" className="flex-1" onClick={() => onPause(24 * 60)}>
-                <Pause className="h-3 w-3" />
-                Pause 24h
+              <Button variant="ghost" size="sm" className="flex-1" onClick={onPauseUntilTomorrow}>
+                Tomorrow
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex-1"
+                onClick={() => onPause(PAUSED_INDEFINITELY)}
+              >
+                Pause
               </Button>
             </>
           )}
@@ -253,6 +282,18 @@ export function RulesSidebar({
             onChange={(checked) => onChange({ skipActive: checked })}
           />
         </div>
+
+        {duplicateCount > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="justify-center"
+            onClick={onCloseDuplicates}
+          >
+            <Copy className="h-3 w-3" />
+            Close {duplicateCount} duplicate open {duplicateCount === 1 ? "tab" : "tabs"}
+          </Button>
+        )}
       </section>
 
       {/* Retention */}
@@ -324,36 +365,47 @@ export function RulesSidebar({
         <button
           type="button"
           onClick={() => setShowMatches((v) => !v)}
-          disabled={openMatches.length === 0}
+          disabled={totalPreviewCount === 0}
           className={cn(
             "flex items-center justify-between text-left font-mono text-[11px] tabular-nums disabled:cursor-default",
             openMatches.length > 0
               ? "cursor-pointer text-[var(--accent)] hover:underline"
-              : "text-[var(--muted)]",
+              : totalPreviewCount > 0
+                ? "cursor-pointer text-[var(--keep)] hover:underline"
+                : "text-[var(--muted)]",
           )}
         >
           <span>
-            {openMatches.length === 0
-              ? "0 open tabs match right now"
-              : `${openMatches.length} open ${openMatches.length === 1 ? "tab matches" : "tabs match"} right now`}
+            {openMatches.length} close · {openProtected.length} protected
           </span>
-          {openMatches.length > 0 && (
+          {totalPreviewCount > 0 && (
             <ChevronDown
               className={cn("h-3 w-3 transition-transform", showMatches && "rotate-180")}
             />
           )}
         </button>
 
-        {showMatches && openMatches.length > 0 && (
-          <ul className="max-h-[140px] space-y-1 overflow-y-auto rounded-[5px] border border-[var(--line)] bg-[var(--surface)] p-2 text-[11px]">
+        {showMatches && totalPreviewCount > 0 && (
+          <ul className="max-h-[168px] space-y-1.5 overflow-y-auto rounded-[5px] border border-[var(--line)] bg-[var(--surface)] p-2 text-[11px]">
             {openMatches.map((tab) => (
               <li
-                key={tab.id}
+                key={`c-${tab.id}`}
                 className="flex flex-col border-b border-[var(--line)] pb-1 last:border-b-0 last:pb-0"
               >
                 <span className="truncate font-medium text-[var(--ink)]">{tab.title}</span>
-                <span className="truncate font-mono text-[10px] text-[var(--muted)]">
-                  matched {tab.matchedRule}
+                <span className="truncate font-mono text-[10px] text-[var(--accent)]">
+                  close · {tab.matchedRule}
+                </span>
+              </li>
+            ))}
+            {openProtected.map((tab) => (
+              <li
+                key={`k-${tab.id}`}
+                className="flex flex-col border-b border-[var(--line)] pb-1 last:border-b-0 last:pb-0"
+              >
+                <span className="truncate font-medium text-[var(--ink-2)]">{tab.title}</span>
+                <span className="truncate font-mono text-[10px] text-[var(--keep)]">
+                  protected · {tab.matchedRule}
                 </span>
               </li>
             ))}

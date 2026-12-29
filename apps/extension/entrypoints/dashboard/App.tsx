@@ -1,13 +1,19 @@
 import {
   type CleanerSettings,
   type CleanSession,
+  dedupeAllSessions,
   DEFAULT_SETTINGS,
+  extractTabsByKey,
+  findDuplicateTabs,
   isPaused,
+  makeId,
   mergeSessions,
-  removeTabsByKey,
+  nextMorningTimestamp,
+  PAUSED_INDEFINITELY,
   type SavedTab,
+  type TrashedItem,
 } from "@tab-cleaner/core";
-import { compileRules, matchUrl } from "@tab-cleaner/rules";
+import { compileRules, matchUrl, promoteNegatives } from "@tab-cleaner/rules";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArchiveView } from "@/components/ArchiveView";
@@ -15,6 +21,7 @@ import { ImportExportModal } from "@/components/ImportExportModal";
 import { type LiveMatchTab, RulesSidebar } from "@/components/RulesSidebar";
 import { Button } from "@/components/ui/primitives";
 import { storage } from "@/lib/browser-storage";
+import { formatDate } from "@/lib/utils";
 
 interface ToastState {
   message: string;
@@ -25,7 +32,10 @@ export function App() {
   const [savedSettings, setSavedSettings] = useState<CleanerSettings>(DEFAULT_SETTINGS);
   const [draft, setDraft] = useState<CleanerSettings>(DEFAULT_SETTINGS);
   const [sessions, setSessions] = useState<CleanSession[]>([]);
+  const [trash, setTrash] = useState<TrashedItem[]>([]);
   const [openMatches, setOpenMatches] = useState<LiveMatchTab[]>([]);
+  const [openProtected, setOpenProtected] = useState<LiveMatchTab[]>([]);
+  const [duplicateCount, setDuplicateCount] = useState(0);
   const [cleaning, setCleaning] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferTab, setTransferTab] = useState<"export" | "import">("export");
@@ -35,25 +45,23 @@ export function App() {
   const showToast = useCallback((message: string, undo?: () => Promise<void>) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, undo });
-    toastTimerRef.current = setTimeout(() => setToast(null), undo ? 5000 : 2600);
+    toastTimerRef.current = setTimeout(() => setToast(null), undo ? 5000 : 2800);
   }, []);
 
   const loadAll = useCallback(async () => {
-    const [settings, loadedSessions] = await Promise.all([
+    const [settings, loadedSessions, loadedTrash] = await Promise.all([
       storage.getSettings(),
       storage.getSessions(),
+      storage.getTrash(),
     ]);
     setSavedSettings(settings);
     setDraft(settings);
     setSessions(loadedSessions);
+    setTrash(loadedTrash);
   }, []);
 
   const refreshOpenMatches = useCallback(async (settings: CleanerSettings) => {
     const rules = compileRules(settings.patterns, settings.excludePatterns);
-    if (rules.include.length === 0) {
-      setOpenMatches([]);
-      return;
-    }
     try {
       const tabs = await browser.tabs.query({});
       let activeIds = new Set<number>();
@@ -62,7 +70,19 @@ export function App() {
         activeIds = new Set(active.map((t) => t.id).filter((id): id is number => id !== undefined));
       }
 
-      const found: LiveMatchTab[] = [];
+      const dupCandidates = tabs
+        .filter((t): t is Browser.tabs.Tab & { id: number } => {
+          const url = t.url || t.pendingUrl || "";
+          return t.id !== undefined && Boolean(url);
+        })
+        .map((t) => ({ ...t, url: t.url || t.pendingUrl || "" }));
+      const dups = findDuplicateTabs(dupCandidates, activeIds).filter(
+        (t) => !(settings.skipPlaying && t.audible),
+      );
+      setDuplicateCount(dups.length);
+
+      const matched: LiveMatchTab[] = [];
+      const protectedTabs: LiveMatchTab[] = [];
       for (const tab of tabs) {
         const url = tab.url || tab.pendingUrl || "";
         if (!url || tab.id === undefined || tab.pinned) continue;
@@ -70,17 +90,29 @@ export function App() {
         if (activeIds.has(tab.id)) continue;
         const result = matchUrl(url, rules);
         if (result.action === "close" && result.matchedRule) {
-          found.push({
+          matched.push({
             id: tab.id,
             title: tab.title || url,
             url,
             matchedRule: result.matchedRule,
+            status: "close",
+          });
+        } else if (result.action === "keep" && result.matchedRule) {
+          protectedTabs.push({
+            id: tab.id,
+            title: tab.title || url,
+            url,
+            matchedRule: result.matchedRule,
+            status: "keep",
           });
         }
       }
-      setOpenMatches(found);
+      setOpenMatches(matched);
+      setOpenProtected(protectedTabs);
     } catch {
       setOpenMatches([]);
+      setOpenProtected([]);
+      setDuplicateCount(0);
     }
   }, []);
 
@@ -95,7 +127,10 @@ export function App() {
   useEffect(() => {
     const onStorageChange = (_changes: unknown, area: string) => {
       if (area === "local") {
-        void storage.getSessions().then(setSessions);
+        void Promise.all([storage.getSessions(), storage.getTrash()]).then(([s, t]) => {
+          setSessions(s);
+          setTrash(t);
+        });
       } else if (area === "sync") {
         void storage.getSettings().then((s) => {
           setSavedSettings(s);
@@ -124,12 +159,34 @@ export function App() {
     [draft, savedSettings],
   );
 
+  const pushToTrash = async (label: string, removedSessions: CleanSession[]) => {
+    if (removedSessions.length === 0) return;
+    const item: TrashedItem = {
+      id: makeId("trash"),
+      deletedAt: Date.now(),
+      label,
+      sessions: removedSessions,
+    };
+    const nextTrash = [item, ...trash];
+    await storage.saveTrash(nextTrash);
+    setTrash(nextTrash);
+  };
+
   const handleSave = useCallback(async () => {
-    const saved = await storage.saveSettings(draft);
+    const promoted = promoteNegatives(draft.patterns, draft.excludePatterns);
+    const saved = await storage.saveSettings({
+      ...draft,
+      patterns: promoted.patterns,
+      excludePatterns: promoted.excludePatterns,
+    });
     setSavedSettings(saved);
     setDraft(saved);
     void browser.runtime.sendMessage({ type: "update-badge" });
-    showToast("Rules saved");
+    showToast(
+      promoted.moved.length > 0
+        ? `Saved · moved ${promoted.moved.length} negative ${promoted.moved.length === 1 ? "rule" : "rules"} to Never close`
+        : "Rules saved",
+    );
   }, [draft, showToast]);
 
   useEffect(() => {
@@ -143,26 +200,40 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [handleSave]);
 
-  const handlePause = async (minutes: number | null) => {
-    const pausedUntil = minutes === null ? null : Date.now() + minutes * 60 * 1000;
+  const handlePause = async (target: number | null) => {
+    const pausedUntil =
+      target === null
+        ? null
+        : target === PAUSED_INDEFINITELY
+          ? PAUSED_INDEFINITELY
+          : Date.now() + target * 60 * 1000;
     const saved = await storage.saveSettings({ pausedUntil });
     setSavedSettings(saved);
     setDraft(saved);
     void browser.runtime.sendMessage({ type: "update-badge" });
     showToast(
-      minutes === null
+      pausedUntil === null
         ? "Auto-clean resumed"
-        : `Paused for ${minutes >= 60 ? `${minutes / 60}h` : `${minutes}m`}`,
+        : pausedUntil === PAUSED_INDEFINITELY
+          ? "Auto-clean paused indefinitely"
+          : `Paused for ${target !== null && target >= 60 ? `${target / 60}h` : `${target}m`}`,
     );
+  };
+
+  const handlePauseUntilTomorrow = async () => {
+    const pausedUntil = nextMorningTimestamp(Date.now(), 9);
+    const saved = await storage.saveSettings({ pausedUntil });
+    setSavedSettings(saved);
+    setDraft(saved);
+    void browser.runtime.sendMessage({ type: "update-badge" });
+    showToast(`Paused until ${formatDate(pausedUntil)}`);
   };
 
   const handleCleanNow = async () => {
     setCleaning(true);
     try {
       if (isDirty) {
-        const saved = await storage.saveSettings(draft);
-        setSavedSettings(saved);
-        setDraft(saved);
+        await handleSave();
       }
       const res = (await browser.runtime.sendMessage({ type: "clean-now" })) as {
         closed?: number;
@@ -179,6 +250,39 @@ export function App() {
     } finally {
       setCleaning(false);
     }
+  };
+
+  const handleCloseDuplicates = async () => {
+    const res = (await browser.runtime.sendMessage({ type: "close-duplicates" })) as {
+      closed?: number;
+    } | null;
+    const closed = res?.closed ?? 0;
+    const refreshed = await storage.getSessions();
+    setSessions(refreshed);
+    await refreshOpenMatches(draft);
+    showToast(
+      closed > 0
+        ? `Closed ${closed} duplicate ${closed === 1 ? "tab" : "tabs"}`
+        : "No duplicate open tabs",
+    );
+  };
+
+  const handleDedupeArchive = async () => {
+    const prev = sessions;
+    const result = dedupeAllSessions(sessions);
+    if (result.removedCount === 0) {
+      showToast("No duplicate URLs in archive");
+      return;
+    }
+    await storage.saveSessions(result.sessions);
+    setSessions(result.sessions);
+    showToast(
+      `Collapsed ${result.removedCount} duplicate ${result.removedCount === 1 ? "tab" : "tabs"}`,
+      async () => {
+        await storage.saveSessions(prev);
+        setSessions(prev);
+      },
+    );
   };
 
   const handleRestoreTabs = async (tabs: SavedTab[], label: string, asGroup = false) => {
@@ -199,47 +303,80 @@ export function App() {
 
   const handleDeleteByKeys = async (keys: Set<string>, label: string) => {
     const prev = sessions;
-    const result = removeTabsByKey(sessions, keys);
+    const prevTrash = trash;
+    const result = extractTabsByKey(sessions, keys);
     if (result.removedCount === 0) return;
 
-    await storage.saveSessions(result.sessions);
-    setSessions(result.sessions);
+    await storage.saveSessions(result.remaining);
+    setSessions(result.remaining);
+    await pushToTrash(label, result.removed);
     showToast(
-      `Removed ${result.removedCount} ${result.removedCount === 1 ? "tab" : "tabs"} (${label})`,
+      `Moved ${result.removedCount} ${result.removedCount === 1 ? "tab" : "tabs"} to Bin`,
       async () => {
         await storage.saveSessions(prev);
+        await storage.saveTrash(prevTrash);
         setSessions(prev);
+        setTrash(prevTrash);
       },
     );
   };
 
   const handleDeleteSession = async (session: CleanSession) => {
-    if (
-      !confirm(
-        `Remove this session (${session.tabs.length} ${session.tabs.length === 1 ? "tab" : "tabs"})?`,
-      )
-    ) {
-      return;
-    }
     const prev = sessions;
+    const prevTrash = trash;
     const next = sessions.filter((s) => s.id !== session.id);
     await storage.saveSessions(next);
     setSessions(next);
-    showToast(`Removed session (${session.tabs.length} tabs)`, async () => {
+    await pushToTrash(`Session · ${formatDate(session.closedAt)}`, [session]);
+    showToast(`Moved session (${session.tabs.length} tabs) to Bin`, async () => {
       await storage.saveSessions(prev);
+      await storage.saveTrash(prevTrash);
       setSessions(prev);
+      setTrash(prevTrash);
     });
   };
 
   const handleClearAll = async () => {
-    if (!confirm("Clear the entire closed-tabs archive?")) return;
+    if (!confirm("Move the entire archive to the Recycle Bin?")) return;
     const prev = sessions;
+    const prevTrash = trash;
     await storage.saveSessions([]);
     setSessions([]);
-    showToast("Archive cleared", async () => {
+    await pushToTrash(`Cleared archive (${prev.length} sessions)`, prev);
+    showToast("Moved archive to Bin", async () => {
       await storage.saveSessions(prev);
+      await storage.saveTrash(prevTrash);
       setSessions(prev);
+      setTrash(prevTrash);
     });
+  };
+
+  const handleRestoreTrashItem = async (item: TrashedItem) => {
+    const merged = mergeSessions(sessions, item.sessions, "merge", {
+      maxSavedTabs: savedSettings.maxSavedTabs,
+      maxSessions: savedSettings.maxSessions,
+      maxAgeDays: savedSettings.maxAgeDays,
+    });
+    const nextTrash = trash.filter((t) => t.id !== item.id);
+    await storage.saveSessions(merged);
+    await storage.saveTrash(nextTrash);
+    setSessions(merged);
+    setTrash(nextTrash);
+    showToast(`Restored "${item.label}"`);
+  };
+
+  const handlePurgeTrashItem = async (item: TrashedItem) => {
+    const nextTrash = trash.filter((t) => t.id !== item.id);
+    await storage.saveTrash(nextTrash);
+    setTrash(nextTrash);
+    showToast("Deleted permanently");
+  };
+
+  const handleEmptyTrash = async () => {
+    if (!confirm("Permanently delete everything in the Recycle Bin?")) return;
+    await storage.saveTrash([]);
+    setTrash([]);
+    showToast("Recycle bin emptied");
   };
 
   const handleImport = async (incoming: CleanSession[], mode: "merge" | "replace") => {
@@ -308,17 +445,26 @@ export function App() {
           draft={draft}
           isDirty={isDirty}
           openMatches={openMatches}
+          openProtected={openProtected}
+          duplicateCount={duplicateCount}
           onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
           onSave={handleSave}
           onPause={handlePause}
+          onPauseUntilTomorrow={handlePauseUntilTomorrow}
+          onCloseDuplicates={handleCloseDuplicates}
         />
 
         <ArchiveView
           sessions={sessions}
+          trash={trash}
           onRestoreTabs={handleRestoreTabs}
           onDeleteByKeys={handleDeleteByKeys}
           onDeleteSession={handleDeleteSession}
+          onDedupeArchive={handleDedupeArchive}
           onClearAll={handleClearAll}
+          onRestoreTrashItem={handleRestoreTrashItem}
+          onPurgeTrashItem={handlePurgeTrashItem}
+          onEmptyTrash={handleEmptyTrash}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);
