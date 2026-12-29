@@ -97,7 +97,7 @@ export function ImportExportModal({
             type="button"
             onClick={() => setTab(key)}
             className={cn(
-              "cursor-pointer rounded-[5px] px-3 py-1.5 text-[12.5px] font-medium capitalize transition-colors",
+              "cursor-pointer rounded-[5px] px-3 py-1.5 text-[13.5px] font-medium capitalize transition-colors",
               tab === key
                 ? "bg-[var(--surface)] text-[var(--ink)] ring-1 ring-[var(--line-strong)]"
                 : "text-[var(--muted)] hover:bg-[var(--hover)] hover:text-[var(--ink)]",
@@ -149,7 +149,7 @@ export function ImportExportModal({
             </p>
           )}
 
-          <pre className="max-h-[210px] overflow-auto rounded-[6px] border border-[var(--line)] bg-[var(--rail)] p-3 font-mono text-[11px] leading-[1.5] text-[var(--ink-2)]">
+          <pre className="max-h-[210px] overflow-auto rounded-[6px] border border-[var(--line)] bg-[var(--rail)] p-3 font-mono text-[12px] leading-[1.55] text-[var(--ink-2)]">
             {fileExport.json.slice(0, 2400)}
             {fileExport.json.length > 2400 ? "\n… (preview truncated)" : ""}
           </pre>
@@ -182,7 +182,7 @@ export function ImportExportModal({
             onChange={(e) => setImportText(e.target.value)}
             spellCheck={false}
             placeholder="Paste a Tab Cleaner JSON export (supports v2 backups, v1 session lists, or v1 flat arrays)..."
-            className="min-h-[150px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-[11.5px] leading-[1.5] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+            className="min-h-[150px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-[13px] leading-[1.55] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
           />
 
           {parsed &&

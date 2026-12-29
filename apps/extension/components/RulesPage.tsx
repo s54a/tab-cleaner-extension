@@ -64,8 +64,8 @@ export function RulesPage({
       {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div>
-          <h1 className="text-[19px] font-bold tracking-[-0.02em] text-[var(--ink)]">Rules</h1>
-          <p className="mt-1 text-[13px] text-[var(--muted)]">
+          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--ink)]">Rules</h1>
+          <p className="mt-1 text-[14px] text-[var(--muted)]">
             Match URLs with <code>/regex/flags</code>, <code>*</code> wildcards, or plain
             substrings. Inline <code>!rules</code> move to Never close automatically on save.
           </p>
@@ -93,12 +93,12 @@ export function RulesPage({
           <div className="flex items-center justify-between">
             <label
               htmlFor="patterns"
-              className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-[var(--ink)] uppercase"
+              className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.08em] text-[var(--ink)] uppercase"
             >
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
               Close rules
             </label>
-            <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+            <span className="font-mono text-[12px] text-[var(--muted)] tabular-nums">
               {closeCount} active
             </span>
           </div>
@@ -115,7 +115,7 @@ export function RulesPage({
                     onChange({ patterns: togglePresetLines(draft.patterns, preset.patterns) })
                   }
                   className={cn(
-                    "cursor-pointer rounded-[4px] border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                    "cursor-pointer rounded-[4px] border px-2.5 py-1 text-[12.5px] font-medium transition-colors",
                     active
                       ? "border-[var(--accent)] bg-[var(--accent-wash)] text-[var(--accent)]"
                       : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
@@ -133,7 +133,7 @@ export function RulesPage({
             value={draft.patterns}
             onChange={(e) => onChange({ patterns: e.target.value })}
             placeholder="*://*.youtube.com/watch*&#10;/reddit\.com\/r\/(memes|funny)/i"
-            className="min-h-[260px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-3 py-2.5 font-mono text-[12px] leading-[1.65] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+            className="min-h-[260px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-3.5 py-3 font-mono text-[13.5px] leading-[1.65] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
           />
 
           {closeErrors.length > 0 && (
@@ -152,12 +152,12 @@ export function RulesPage({
           <div className="flex items-center justify-between">
             <label
               htmlFor="excludePatterns"
-              className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.08em] text-[var(--ink)] uppercase"
+              className="inline-flex items-center gap-2 font-mono text-[12px] font-semibold tracking-[0.08em] text-[var(--ink)] uppercase"
             >
               <span className="h-2 w-2 rounded-full bg-[var(--keep)]" aria-hidden="true" />
               Never close
             </label>
-            <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+            <span className="font-mono text-[12px] text-[var(--muted)] tabular-nums">
               {keepCount} active
             </span>
           </div>
@@ -176,7 +176,7 @@ export function RulesPage({
                     })
                   }
                   className={cn(
-                    "cursor-pointer rounded-[4px] border px-2.5 py-1 text-[11.5px] font-medium transition-colors",
+                    "cursor-pointer rounded-[4px] border px-2.5 py-1 text-[12.5px] font-medium transition-colors",
                     active
                       ? "border-[var(--keep)] bg-[var(--keep-wash)] text-[var(--keep)]"
                       : "border-[var(--line)] bg-[var(--bg)] text-[var(--muted)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]",
@@ -194,7 +194,7 @@ export function RulesPage({
             value={draft.excludePatterns}
             onChange={(e) => onChange({ excludePatterns: e.target.value })}
             placeholder="*://music.youtube.com/*&#10;*://open.spotify.com/*"
-            className="min-h-[260px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-3 py-2.5 font-mono text-[12px] leading-[1.65] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+            className="min-h-[260px] w-full resize-y rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-3.5 py-3 font-mono text-[13.5px] leading-[1.65] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
           />
 
           {keepErrors.length > 0 && (
@@ -220,8 +220,8 @@ export function RulesPage({
       <section className="overflow-hidden rounded-[8px] border border-[var(--line)] bg-[var(--surface)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3">
           <div className="flex items-center gap-3">
-            <h2 className="text-[13.5px] font-semibold text-[var(--ink)]">Live match preview</h2>
-            <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
+            <h2 className="text-[15px] font-semibold text-[var(--ink)]">Live match preview</h2>
+            <span className="font-mono text-[12px] text-[var(--muted)] tabular-nums">
               {openMatches.length} close · {openProtected.length} protected
             </span>
           </div>
@@ -263,17 +263,17 @@ export function RulesPage({
                 className="flex flex-wrap items-center justify-between gap-3 px-5 py-2.5"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium text-[var(--ink)]">
+                  <div className="truncate text-[14px] font-medium text-[var(--ink)]">
                     {tab.title}
                   </div>
-                  <div className="truncate font-mono text-[11px] text-[var(--muted)]">
+                  <div className="truncate font-mono text-[12px] text-[var(--muted)]">
                     {tab.url}
                   </div>
                 </div>
 
                 <span
                   className={cn(
-                    "shrink-0 rounded-[4px] px-2 py-0.5 font-mono text-[10.5px] font-medium",
+                    "shrink-0 rounded-[4px] px-2 py-0.5 font-mono text-[11.5px] font-medium",
                     tab.status === "close"
                       ? "bg-[var(--accent-wash)] text-[var(--accent)]"
                       : "bg-[var(--keep-wash)] text-[var(--keep)]",

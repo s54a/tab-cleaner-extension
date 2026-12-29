@@ -93,8 +93,8 @@ export function SettingsPage({
     <main className="mx-auto flex w-full max-w-[780px] flex-col gap-6 px-5 py-6 md:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div>
-          <h1 className="text-[19px] font-bold tracking-[-0.02em] text-[var(--ink)]">Settings</h1>
-          <p className="mt-1 text-[13px] text-[var(--muted)]">
+          <h1 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--ink)]">Settings</h1>
+          <p className="mt-1 text-[14px] text-[var(--muted)]">
             Schedule automatic cleanups, safety guards, archive retention, and backups.
           </p>
         </div>
@@ -118,8 +118,8 @@ export function SettingsPage({
       <section className="flex flex-col gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-[14px] font-semibold text-[var(--ink)]">Appearance</h2>
-            <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
+            <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Appearance</h2>
+            <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">
               Choose light/dark mode and your color palette.
             </p>
           </div>
@@ -168,10 +168,10 @@ export function SettingsPage({
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] font-semibold text-[var(--ink)]">{p.name}</span>
+                  <span className="text-[13.5px] font-semibold text-[var(--ink)]">{p.name}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[var(--muted)]">{p.desc}</span>
+                  <span className="text-[12px] text-[var(--muted)]">{p.desc}</span>
                   <div className="flex items-center gap-1">
                     {p.dark.map((hex) => (
                       <span
@@ -199,14 +199,14 @@ export function SettingsPage({
       {/* Schedule & Pause */}
       <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-semibold text-[var(--ink)]">Schedule</h2>
-          <span className="font-mono text-[11px] text-[var(--muted)]">0 = disable timer</span>
+          <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Schedule</h2>
+          <span className="font-mono text-[12px] text-[var(--muted)]">0 = disable timer</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-4 py-3">
           <div>
-            <div className="text-[13.5px] font-medium text-[var(--ink)]">Auto-clean interval</div>
-            <div className="text-[12px] text-[var(--muted)]">
+            <div className="text-[14.5px] font-medium text-[var(--ink)]">Auto-clean interval</div>
+            <div className="text-[13px] text-[var(--muted)]">
               Runs in the background while the browser is open.
             </div>
           </div>
@@ -262,7 +262,7 @@ export function SettingsPage({
 
       {/* Guards */}
       <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
-        <h2 className="text-[14px] font-semibold text-[var(--ink)]">Safety guards</h2>
+        <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Safety guards</h2>
         <div className="overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--rail)]">
           <SwitchRow
             id="startup"
@@ -288,8 +288,8 @@ export function SettingsPage({
       {/* Open duplicate cleanup */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <div>
-          <h2 className="text-[14px] font-semibold text-[var(--ink)]">Duplicate open tabs</h2>
-          <p className="mt-0.5 text-[12.5px] text-[var(--muted)]">
+          <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Duplicate open tabs</h2>
+          <p className="mt-0.5 text-[13.5px] text-[var(--muted)]">
             {duplicateCount === 0
               ? "No duplicate URLs currently open."
               : `${duplicateCount} duplicate open ${duplicateCount === 1 ? "tab" : "tabs"} found (keeps pinned, active, and audible tabs).`}
@@ -304,9 +304,9 @@ export function SettingsPage({
 
       {/* Retention */}
       <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
-        <h2 className="text-[14px] font-semibold text-[var(--ink)]">Archive retention</h2>
+        <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Archive retention</h2>
         <div className="divide-y divide-[var(--line)] rounded-[6px] border border-[var(--line)] bg-[var(--rail)]">
-          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] text-[var(--ink-2)]">
+          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[14px] text-[var(--ink-2)]">
             <span>Maximum saved tabs</span>
             <input
               type="number"
@@ -321,7 +321,7 @@ export function SettingsPage({
               className="w-[84px] rounded-[5px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-1 text-right font-mono text-[12.5px] text-[var(--ink)] tabular-nums"
             />
           </label>
-          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] text-[var(--ink-2)]">
+          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[14px] text-[var(--ink-2)]">
             <span>Maximum sessions</span>
             <input
               type="number"
@@ -336,7 +336,7 @@ export function SettingsPage({
               className="w-[84px] rounded-[5px] border border-[var(--line-strong)] bg-[var(--surface)] px-2.5 py-1 text-right font-mono text-[12.5px] text-[var(--ink)] tabular-nums"
             />
           </label>
-          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] text-[var(--ink-2)]">
+          <label className="flex items-center justify-between gap-3 px-4 py-3 text-[14px] text-[var(--ink-2)]">
             <span>Auto-delete sessions older than (days, 0 = never)</span>
             <input
               type="number"
@@ -357,8 +357,8 @@ export function SettingsPage({
       {/* Backups */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <div>
-          <h2 className="text-[14px] font-semibold text-[var(--ink)]">Backup & transfer</h2>
-          <p className="mt-0.5 font-mono text-[11.5px] text-[var(--muted)] tabular-nums">
+          <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Backup & transfer</h2>
+          <p className="mt-0.5 font-mono text-[12.5px] text-[var(--muted)] tabular-nums">
             {sessionCount} sessions · {totalTabs} tabs stored locally
           </p>
         </div>
@@ -382,8 +382,8 @@ export function SettingsPage({
 
       {/* Shortcuts */}
       <section className="flex flex-col gap-2.5 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
-        <h2 className="text-[14px] font-semibold text-[var(--ink)]">Keyboard shortcuts</h2>
-        <div className="grid grid-cols-1 gap-2 text-[12.5px] text-[var(--ink-2)] sm:grid-cols-2">
+        <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">Keyboard shortcuts</h2>
+        <div className="grid grid-cols-1 gap-2 text-[13.5px] text-[var(--ink-2)] sm:grid-cols-2">
           {[
             ["Alt+Shift+C", "Clean matching tabs now"],
             ["Alt+Shift+O", "Open Tab Cleaner tab"],

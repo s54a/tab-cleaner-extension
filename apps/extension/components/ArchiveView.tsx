@@ -254,10 +254,10 @@ export function ArchiveView({
           className="flex min-w-0 flex-1 items-center gap-2.5 py-0.5 text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
         >
           <SiteFavicon url={tab.url} favIconUrl={tab.favIconUrl} />
-          <span className="max-w-[58%] shrink truncate text-[13px] text-[var(--ink)] group-hover:text-[var(--accent)]">
+          <span className="max-w-[58%] shrink truncate text-[14px] text-[var(--ink)] group-hover:text-[var(--accent)]">
             {tab.title || tab.url}
           </span>
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--muted)]">
+          <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[var(--muted)]">
             {rightMeta}
           </span>
         </a>
@@ -291,7 +291,7 @@ export function ArchiveView({
                   setSelected(new Set());
                 }}
                 className={cn(
-                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[12px] font-medium capitalize transition-colors",
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-[13px] font-medium capitalize transition-colors",
                   view === mode
                     ? "bg-[var(--surface)] text-[var(--ink)]"
                     : "text-[var(--muted)] hover:text-[var(--ink)]",
@@ -299,7 +299,7 @@ export function ArchiveView({
               >
                 <span>{mode}</span>
                 {mode === "bin" && trash.length > 0 && (
-                  <span className="font-mono text-[10px] text-[var(--muted)] tabular-nums">
+                  <span className="font-mono text-[11px] text-[var(--muted)] tabular-nums">
                     {trash.length}
                   </span>
                 )}
@@ -319,7 +319,7 @@ export function ArchiveView({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filter titles or URLs"
-                className="w-full rounded-[5px] border border-[var(--line)] bg-[var(--surface)] py-1.5 pr-7 pl-8 text-[12.5px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-[5px] border border-[var(--line)] bg-[var(--surface)] py-1.5 pr-7 pl-8 text-[14px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
               />
               {!query && (
                 <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-[3px] border border-[var(--line-strong)] px-1 py-0.5 font-mono text-[9.5px] leading-none text-[var(--muted)]">
@@ -408,13 +408,13 @@ export function ArchiveView({
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Trash2 className="h-3.5 w-3.5 shrink-0 text-[var(--muted)]" />
-                    <span className="truncate text-[13.5px] font-medium text-[var(--ink)]">
+                    <span className="truncate text-[14.5px] font-medium text-[var(--ink)]">
                       {item.label}
                     </span>
-                    <span className="font-mono text-[11.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
+                    <span className="font-mono text-[12.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
                       {count} {count === 1 ? "tab" : "tabs"}
                     </span>
-                    <span className="text-[12px] whitespace-nowrap text-[var(--muted)]">
+                    <span className="text-[13px] whitespace-nowrap text-[var(--muted)]">
                       deleted {formatRelative(item.deletedAt)}
                     </span>
                   </div>
@@ -485,21 +485,21 @@ export function ArchiveView({
                         isOpen && "rotate-90",
                       )}
                     />
-                    <span className="text-[13.5px] font-semibold whitespace-nowrap text-[var(--ink)] tabular-nums">
+                    <span className="text-[14.5px] font-semibold whitespace-nowrap text-[var(--ink)] tabular-nums">
                       {formatDate(session.closedAt)}
                     </span>
-                    <span className="text-[12px] whitespace-nowrap text-[var(--muted)]">
+                    <span className="text-[13px] whitespace-nowrap text-[var(--muted)]">
                       {formatRelative(session.closedAt)}
                     </span>
                     <span
                       className={cn(
-                        "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.06em] uppercase",
+                        "rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-[0.06em] uppercase",
                         reasonClass,
                       )}
                     >
                       {session.reason}
                     </span>
-                    <span className="font-mono text-[11.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
+                    <span className="font-mono text-[12.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
                       {session.tabs.length} {session.tabs.length === 1 ? "tab" : "tabs"}
                     </span>
                   </button>
@@ -588,13 +588,13 @@ export function ArchiveView({
                     {firstTab && (
                       <SiteFavicon url={firstTab.url} favIconUrl={firstTab.favIconUrl} />
                     )}
-                    <span className="truncate text-[13.5px] font-semibold text-[var(--ink)]">
+                    <span className="truncate text-[14.5px] font-semibold text-[var(--ink)]">
                       {group.domain}
                     </span>
-                    <span className="font-mono text-[11.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
+                    <span className="font-mono text-[12.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
                       {group.tabs.length} {group.tabs.length === 1 ? "tab" : "tabs"}
                     </span>
-                    <span className="text-[12px] whitespace-nowrap text-[var(--muted)]">
+                    <span className="text-[13px] whitespace-nowrap text-[var(--muted)]">
                       {formatRelative(group.latestClosedAt)}
                     </span>
                   </button>
@@ -653,7 +653,7 @@ export function ArchiveView({
           aria-label="Selected tabs actions"
           className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-[8px] border border-[var(--line-strong)] bg-[var(--toast-bg)] px-3 py-2 text-[var(--toast-ink)]"
         >
-          <span className="px-1.5 font-mono text-[11.5px] font-semibold tabular-nums">
+          <span className="px-1.5 font-mono text-[12.5px] font-semibold tabular-nums">
             {selected.size} selected
           </span>
           <span className="h-4 w-px bg-current opacity-20" aria-hidden="true" />
@@ -702,7 +702,7 @@ export function ArchiveView({
       )}
 
       {selected.size === 0 && visibleEntries.length > 0 && view !== "bin" && (
-        <p className="mt-4 px-6 font-mono text-[10.5px] text-[var(--muted)] opacity-75">
+        <p className="mt-4 px-6 font-mono text-[12px] text-[var(--muted)] opacity-80">
           Tip: Ctrl/Cmd+Click tabs to multi-select · Shift+Click for range · Ctrl/Cmd+A to select
           visible · Ctrl/Cmd+S to save rules
         </p>

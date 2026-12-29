@@ -22,7 +22,7 @@ export function Button({
       type={type}
       className={cn(
         "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-40",
-        size === "sm" ? "px-2.5 py-1 text-[12px]" : "px-3.5 py-2 text-[12.5px] font-semibold",
+        size === "sm" ? "px-3 py-1.5 text-[13px]" : "px-4 py-2 text-[14px] font-semibold",
         variant === "accent" &&
           "bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]",
         variant === "ink" && "bg-[var(--ink)] text-[var(--bg)] hover:opacity-90",
@@ -50,7 +50,7 @@ export function SwitchRow({ id, label, checked, onChange }: SwitchRowProps) {
   return (
     <label
       htmlFor={id}
-      className="flex cursor-pointer items-center justify-between gap-3 border-b border-[var(--line)] px-3 py-2 text-[13px] text-[var(--ink-2)] transition-colors last:border-b-0 hover:bg-[var(--hover)] hover:text-[var(--ink)]"
+      className="flex cursor-pointer items-center justify-between gap-3 border-b border-[var(--line)] px-3.5 py-2.5 text-[14px] text-[var(--ink-2)] transition-colors last:border-b-0 hover:bg-[var(--hover)] hover:text-[var(--ink)]"
     >
       <span>{label}</span>
       <input
@@ -95,7 +95,7 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
     >
       <div className="flex max-h-[88vh] w-full max-w-[600px] flex-col overflow-hidden rounded-[8px] border border-[var(--line-strong)] bg-[var(--bg)]">
         <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3.5">
-          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink)]">
             {title}
           </h2>
           <Button

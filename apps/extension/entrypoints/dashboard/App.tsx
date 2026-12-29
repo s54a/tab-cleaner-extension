@@ -483,7 +483,7 @@ export function App() {
               alt=""
               className="h-6 w-6 shrink-0 rounded-[5px]"
             />
-            <span className="text-[14.5px] font-bold tracking-[-0.02em] text-[var(--ink)]">
+            <span className="text-[16px] font-bold tracking-[-0.02em] text-[var(--ink)]">
               Tab Cleaner
             </span>
           </button>
@@ -498,7 +498,7 @@ export function App() {
                   aria-current={active ? "page" : undefined}
                   onClick={() => navigate(item.id)}
                   className={cn(
-                    "relative inline-flex cursor-pointer items-center gap-1.5 px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]",
+                    "relative inline-flex cursor-pointer items-center gap-1.5 px-3 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]",
                     active ? "text-[var(--ink)]" : "text-[var(--muted)] hover:text-[var(--ink)]",
                   )}
                 >
@@ -506,7 +506,7 @@ export function App() {
                   {item.badge && (
                     <span
                       className={cn(
-                        "rounded-[3px] px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums",
+                        "rounded-[3px] px-1.5 py-0.5 font-mono text-[11px] leading-none tabular-nums",
                         item.id === "rules" && openMatches.length > 0
                           ? "bg-[var(--accent-wash)] text-[var(--accent)]"
                           : "bg-[var(--rail)] text-[var(--muted)]",
@@ -534,7 +534,7 @@ export function App() {
         </div>
 
         <div className="flex items-center gap-3.5">
-          <div className="hidden items-center gap-2 font-mono text-[11.5px] text-[var(--muted)] tabular-nums lg:flex">
+          <div className="hidden items-center gap-2 font-mono text-[12.5px] text-[var(--muted)] tabular-nums lg:flex">
             <span>
               <strong className="font-semibold text-[var(--ink)]">{sessions.length}</strong>{" "}
               sessions
@@ -639,7 +639,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-[6px] bg-[var(--toast-bg)] px-3.5 py-2 text-[12.5px] font-medium text-[var(--toast-ink)]"
+          className="fixed right-5 bottom-5 z-50 flex items-center gap-3 rounded-[6px] bg-[var(--toast-bg)] px-4 py-2.5 text-[13.5px] font-medium text-[var(--toast-ink)]"
         >
           <span>{toast.message}</span>
           {toast.undo && (
