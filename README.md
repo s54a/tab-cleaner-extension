@@ -46,6 +46,10 @@ A lightweight, cross-browser extension that automatically closes distracting tab
 ```text
 tab-cleaner-extension/
 ├── apps/
+│   ├── api/                # Optional self-hosted Cloudflare Workers + D1 sync API
+│   │   ├── src/            # Hono + Zod OpenAPI + Scalar + Better Auth (Google/GitHub)
+│   │   ├── drizzle/        # D1 SQLite migrations
+│   │   └── wrangler.jsonc  # Ready for one-click Deploy to Cloudflare
 │   └── extension/          # WXT (Vite) + React 19 (Compiler) + Tailwind CSS v4
 │       ├── entrypoints/    # background.ts service worker & full-tab dashboard
 │       ├── components/     # RulesSidebar, ArchiveView, ImportExportModal, SiteFavicon
@@ -113,10 +117,18 @@ GitHub Actions automatically runs all checks, packages both Chromium and Firefox
 
 Exclude rules (**Never close** or `!` inline) always take priority over close rules.
 
+## Optional Cloud Sync (Self-Hosted)
+
+Tab Cleaner works 100% locally by default. If you want multi-device sync for rules, custom themes, sessions, and Recycle Bin, deploy your own private `apps/api` instance on Cloudflare's free tier (**Hono + TypeScript + Zod + Drizzle D1 + Better Auth with Google/GitHub OAuth only + gated Scalar OpenAPI docs**):
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/s54a/tab-cleaner-extension/tree/main/apps/api)
+
+Set your own `ALLOWED_EMAILS` env var so only your accounts can sign in. See [apps/api/README.md](./apps/api/README.md) for OAuth callbacks and D1 migration steps.
+
 ## Roadmap
 
-- Optional cloud sync backend (`apps/api` via Cloudflare Workers + DB + auth) implementing `StorageAdapter`.
 - Chrome Web Store & Firefox Add-ons store listings.
+- Per-site snooze & custom theme JSON sharing.
 
 ## License
 

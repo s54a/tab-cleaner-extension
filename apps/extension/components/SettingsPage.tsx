@@ -7,15 +7,18 @@ import {
   type ThemeMode,
 } from "@tab-cleaner/core";
 import {
+  Cloud,
   Copy,
   Download,
   ExternalLink,
+  LogOut,
   Monitor,
   Moon,
   Pause,
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Sun,
   Upload,
 } from "lucide-react";
@@ -23,6 +26,7 @@ import { useState } from "react";
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
 import { APP_VERSION, ISSUES_URL, RELEASES_URL, REPO_URL } from "@/lib/constants";
+import type { SyncConfig, SyncUser } from "@/lib/sync-client";
 import { cn, formatDate } from "@/lib/utils";
 
 const PALETTES: Array<{
@@ -88,6 +92,14 @@ interface SettingsPageProps {
   onCreateCustomTheme: () => void;
   onEditCustomTheme: (theme: CustomTheme) => void;
   onOpenTransfer: (tab: "export" | "import") => void;
+  syncConfig: SyncConfig;
+  syncUser: SyncUser | null;
+  syncBusy: boolean;
+  onSaveSyncUrl: (url: string) => Promise<void>;
+  onCloudSignIn: (provider: "google" | "github") => Promise<void>;
+  onCloudSignOut: () => Promise<void>;
+  onCloudPush: () => Promise<void>;
+  onCloudPull: () => Promise<void>;
 }
 
 export function SettingsPage({
@@ -109,8 +121,17 @@ export function SettingsPage({
   onCreateCustomTheme,
   onEditCustomTheme,
   onOpenTransfer,
+  syncConfig,
+  syncUser,
+  syncBusy,
+  onSaveSyncUrl,
+  onCloudSignIn,
+  onCloudSignOut,
+  onCloudPush,
+  onCloudPull,
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
+  const [apiUrlInput, setApiUrlInput] = useState(syncConfig.apiUrl);
   const [showCustomPause, setShowCustomPause] = useState(false);
   const [customPauseValue, setCustomPauseValue] = useState(() => {
     const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -560,6 +581,113 @@ export function SettingsPage({
           ))}
         </div>
       </section>
+      {/* Cloud Sync (Optional self-hosted Cloudflare Worker) */}
+      <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Cloud className="h-4 w-4 text-[var(--muted)]" />
+            <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">
+              Cloud sync{" "}
+              <span className="font-mono text-[11px] font-normal text-[var(--muted)]">
+                (optional)
+              </span>
+            </h2>
+          </div>
+          {syncConfig.lastSyncedAt && (
+            <span className="font-mono text-[11.5px] text-[var(--muted)]">
+              Last synced {formatDate(syncConfig.lastSyncedAt)}
+            </span>
+          )}
+        </div>
+
+        <p className="text-[13.5px] text-[var(--muted)]">
+          Connect your own self-hosted Cloudflare Workers + D1 API (see <code>apps/api</code>) to
+          sync rules, custom themes, sessions, and Recycle Bin across devices. Leave blank to stay
+          100% local.
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="url"
+            value={apiUrlInput}
+            onChange={(e) => setApiUrlInput(e.target.value)}
+            placeholder="https://tab-cleaner-api.your-subdomain.workers.dev"
+            spellCheck={false}
+            className="min-w-[240px] flex-1 rounded-[5px] border border-[var(--line-strong)] bg-[var(--rail)] px-3 py-1.5 font-mono text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={syncBusy}
+            onClick={() => void onSaveSyncUrl(apiUrlInput)}
+          >
+            {syncConfig.apiUrl ? "Update URL" : "Connect"}
+          </Button>
+        </div>
+
+        {syncConfig.apiUrl &&
+          (syncUser ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--line)] bg-[var(--rail)] px-4 py-3">
+              <div className="min-w-0">
+                <div className="truncate text-[13.5px] font-medium text-[var(--ink)]">
+                  {syncUser.name}
+                </div>
+                <div className="truncate font-mono text-[12px] text-[var(--muted)]">
+                  {syncUser.email}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={syncBusy}
+                  onClick={() => void onCloudPull()}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Pull
+                </Button>
+                <Button
+                  variant="ink"
+                  size="sm"
+                  disabled={syncBusy}
+                  onClick={() => void onCloudPush()}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Push
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={syncBusy}
+                  onClick={() => void onCloudSignOut()}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={syncBusy}
+                onClick={() => void onCloudSignIn("google")}
+              >
+                Sign in with Google
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={syncBusy}
+                onClick={() => void onCloudSignIn("github")}
+              >
+                Sign in with GitHub
+              </Button>
+            </div>
+          ))}
+      </section>
+
       {/* About */}
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
         <div>

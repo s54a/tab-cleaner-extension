@@ -28,6 +28,18 @@ import { SettingsPage } from "@/components/SettingsPage";
 import { Button } from "@/components/ui/primitives";
 import { storage } from "@/lib/browser-storage";
 import { REPO_URL } from "@/lib/constants";
+import {
+  DEFAULT_SYNC_CONFIG,
+  fetchCurrentUser,
+  getSyncConfig,
+  pullCloudSync,
+  pushCloudSync,
+  saveSyncConfig,
+  signOutCloud,
+  startOAuthSignIn,
+  type SyncConfig,
+  type SyncUser,
+} from "@/lib/sync-client";
 import { applyCustomThemeVars, clearCustomThemeVars, resolveColorMode } from "@/lib/theme";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -53,6 +65,9 @@ export function App() {
   const [customThemes, setCustomThemes] = useState<CustomTheme[]>([]);
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [editingTheme, setEditingTheme] = useState<CustomTheme | null>(null);
+  const [syncConfig, setSyncConfig] = useState<SyncConfig>(DEFAULT_SYNC_CONFIG);
+  const [syncUser, setSyncUser] = useState<SyncUser | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
   const [osDark, setOsDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -83,17 +98,22 @@ export function App() {
   }, []);
 
   const loadAll = useCallback(async () => {
-    const [settings, loadedSessions, loadedTrash, loadedThemes] = await Promise.all([
+    const [settings, loadedSessions, loadedTrash, loadedThemes, loadedSync] = await Promise.all([
       storage.getSettings(),
       storage.getSessions(),
       storage.getTrash(),
       storage.getCustomThemes(),
+      getSyncConfig(),
     ]);
     setSavedSettings(settings);
     setDraft(settings);
     setSessions(loadedSessions);
     setTrash(loadedTrash);
     setCustomThemes(loadedThemes);
+    setSyncConfig(loadedSync);
+    if (loadedSync.apiUrl) {
+      void fetchCurrentUser(loadedSync.apiUrl).then(setSyncUser);
+    }
   }, []);
 
   const refreshOpenMatches = useCallback(async (settings: CleanerSettings) => {
@@ -515,6 +535,100 @@ export function App() {
     showToast(`Archive updated (${merged.length} sessions · ${total} tabs)`);
   };
 
+  const handleSaveSyncUrl = async (url: string) => {
+    setSyncBusy(true);
+    try {
+      const next = await saveSyncConfig({ apiUrl: url });
+      setSyncConfig(next);
+      if (next.apiUrl) {
+        const user = await fetchCurrentUser(next.apiUrl);
+        setSyncUser(user);
+        showToast(user ? `Connected as ${user.email}` : "API URL saved — sign in below");
+      } else {
+        setSyncUser(null);
+        showToast("Cloud sync disconnected (local-only mode)");
+      }
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleCloudSignIn = async (provider: "google" | "github") => {
+    if (!syncConfig.apiUrl) return;
+    setSyncBusy(true);
+    try {
+      await startOAuthSignIn(syncConfig.apiUrl, provider);
+      showToast(`Complete ${provider} sign-in in the new tab`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleCloudSignOut = async () => {
+    setSyncBusy(true);
+    try {
+      await signOutCloud(syncConfig.apiUrl);
+      setSyncUser(null);
+      showToast("Signed out of cloud sync");
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleCloudPush = async () => {
+    if (!syncConfig.apiUrl) return;
+    setSyncBusy(true);
+    try {
+      const res = await pushCloudSync(syncConfig.apiUrl, {
+        settings: savedSettings,
+        sessions,
+        trash,
+        customThemes,
+      });
+      const nextCfg = await saveSyncConfig({ lastSyncedAt: res.updatedAt });
+      setSyncConfig(nextCfg);
+      showToast("Pushed archive, rules, and themes to cloud");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Push failed");
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleCloudPull = async () => {
+    if (!syncConfig.apiUrl) return;
+    setSyncBusy(true);
+    try {
+      const snap = await pullCloudSync(syncConfig.apiUrl);
+      if (snap.settings) {
+        const saved = await storage.saveSettings(snap.settings);
+        setSavedSettings(saved);
+        setDraft(saved);
+      }
+      if (snap.sessions.length > 0) {
+        await storage.saveSessions(snap.sessions);
+        setSessions(snap.sessions);
+      }
+      if (snap.trash.length > 0) {
+        await storage.saveTrash(snap.trash);
+        setTrash(snap.trash);
+      }
+      if (snap.customThemes.length > 0) {
+        await storage.saveCustomThemes(snap.customThemes);
+        setCustomThemes(snap.customThemes);
+      }
+      const nextCfg = await saveSyncConfig({ lastSyncedAt: snap.updatedAt || Date.now() });
+      setSyncConfig(nextCfg);
+      showToast("Pulled latest snapshot from cloud");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Pull failed");
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
   const totalTabs = sessions.reduce((sum, s) => sum + s.tabs.length, 0);
   const paused = isPaused(draft.pausedUntil);
 
@@ -711,6 +825,14 @@ export function App() {
             setTransferTab(tab);
             setTransferOpen(true);
           }}
+          syncConfig={syncConfig}
+          syncUser={syncUser}
+          syncBusy={syncBusy}
+          onSaveSyncUrl={handleSaveSyncUrl}
+          onCloudSignIn={handleCloudSignIn}
+          onCloudSignOut={handleCloudSignOut}
+          onCloudPush={handleCloudPush}
+          onCloudPull={handleCloudPull}
         />
       )}
 
