@@ -3,6 +3,14 @@
   "version": "2.0.0",
   "private": true,
   "description": "Cross-browser extension that closes distracting tabs on rules/schedules and archives them for session or website restore.",
+  "homepage": "https://github.com/s54a/tab-cleaner-extension",
+  "bugs": {
+    "url": "https://github.com/s54a/tab-cleaner-extension/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/s54a/tab-cleaner-extension.git"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"

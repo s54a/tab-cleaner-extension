@@ -1,5 +1,9 @@
 # Tab Cleaner
 
+[![CI](https://github.com/s54a/tab-cleaner-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/s54a/tab-cleaner-extension/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/s54a/tab-cleaner-extension)](https://github.com/s54a/tab-cleaner-extension/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
 A lightweight, cross-browser extension that automatically closes distracting tabs on a schedule or at browser startup and archives them so you can restore by **session**, by **website**, or via **multi-select**.
 
 > 100% local — no telemetry, no accounts required, zero background tracking.

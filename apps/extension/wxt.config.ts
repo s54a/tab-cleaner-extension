@@ -11,6 +11,7 @@ export default defineConfig({
     return {
       name: "Tab Cleaner",
       version: "2.0.0",
+      homepage_url: "https://github.com/s54a/tab-cleaner-extension",
       description:
         "Closes tabs matching your rules on a schedule or startup, with exclude lists, presets, and restore by session or website.",
       permissions: isFirefox

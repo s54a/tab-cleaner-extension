@@ -5,9 +5,20 @@ import {
   PAUSED_INDEFINITELY,
   type ThemeMode,
 } from "@tab-cleaner/core";
-import { Copy, Download, Monitor, Moon, Pause, Play, Sun, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  ExternalLink,
+  Monitor,
+  Moon,
+  Pause,
+  Play,
+  Sun,
+  Upload,
+} from "lucide-react";
 
 import { Button, SwitchRow } from "@/components/ui/primitives";
+import { APP_VERSION, ISSUES_URL, RELEASES_URL, REPO_URL } from "@/lib/constants";
 import { cn, formatDate } from "@/lib/utils";
 
 const PALETTES: Array<{
@@ -402,6 +413,45 @@ export function SettingsPage({
               </kbd>
             </div>
           ))}
+        </div>
+      </section>
+      {/* About */}
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div>
+          <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">About Tab Cleaner</h2>
+          <p className="mt-0.5 font-mono text-[12.5px] text-[var(--muted)]">
+            v{APP_VERSION} · Local-first, MIT licensed
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--line-strong)] px-3 py-1.5 text-[13px] font-medium text-[var(--ink)] no-underline transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-wash)] hover:text-[var(--accent)]"
+          >
+            GitHub
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={RELEASES_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-[var(--muted)] no-underline transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]"
+          >
+            Releases
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href={ISSUES_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-[var(--muted)] no-underline transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]"
+          >
+            Report issue
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
         </div>
       </section>
     </main>
