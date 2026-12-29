@@ -58,7 +58,11 @@ export default defineConfig({
               },
             },
           }
-        : {}),
+        : {
+            // Public DER key locks unpacked Chromium extension ID to:
+            // kldfoeangmcleiigffomblapkeocglba
+            key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAosIdY6b5dYCUOn2u1KYQ290NTpRdprDhUjSVETmR+ldoqZ89tXySqtr21P6SwfYt8mhhLWvOgtE26kdLVusCc9tcT6qOufJ34DM+gm4m+IQp8kEruG8oFUxgErPl9y1y3fpHW8mm4Ka3sf7I14rTBoaZ2PmAbNySaZ5Lw4shtgZSRzMTv7vrwZiHx50H7bWA0PLjfYhFvTttlaBD63v4fcq1nLi3FXR53wTyfzJjcEOy3bl4MRXyNBkBMxP5RPWvVpeJBUUBSZq0Nc5mAwA00XB3gRaYyTXyeUwXIBhfHKc71d2WzBoR+ESA3vM1Vd95FSVK81ayvAJtAeKPUgW0QwIDAQAB",
+          }),
     };
   },
   vite: () => ({

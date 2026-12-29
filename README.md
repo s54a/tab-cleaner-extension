@@ -8,6 +8,16 @@ A lightweight, cross-browser extension that automatically closes distracting tab
 
 > 100% local — no telemetry, no accounts required, zero background tracking.
 
+## Screenshots
+
+| Archive (Pure Monochrome · Dark)                        | Archive (Zinc & Cobalt · Light)                           |
+| ------------------------------------------------------- | --------------------------------------------------------- |
+| ![Archive dark mode](docs/screenshots/archive-dark.png) | ![Archive light mode](docs/screenshots/archive-light.png) |
+
+| Rules & Live Match Preview (Obsidian & Emerald)                  | Settings & Custom Themes                                          |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Rules and live match preview](docs/screenshots/rules-dark.png) | ![Settings and custom themes](docs/screenshots/settings-dark.png) |
+
 ## Features
 
 - **Flexible rule engine (`@tab-cleaner/rules`)**:
