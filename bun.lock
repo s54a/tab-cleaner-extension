@@ -1,0 +1,30 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "tab-cleaner",
+      "devDependencies": {
+        "typescript": "^5.8.0",
+      },
+    },
+    "packages/core": {
+      "name": "@tab-cleaner/core",
+      "version": "2.0.0",
+      "dependencies": {
+        "@tab-cleaner/rules": "workspace:*",
+      },
+    },
+    "packages/rules": {
+      "name": "@tab-cleaner/rules",
+      "version": "2.0.0",
+    },
+  },
+  "packages": {
+    "@tab-cleaner/core": ["@tab-cleaner/core@workspace:packages/core"],
+
+    "@tab-cleaner/rules": ["@tab-cleaner/rules@workspace:packages/rules"],
+
+    "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+  }
+}
