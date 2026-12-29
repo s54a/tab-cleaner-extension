@@ -183,7 +183,13 @@ export function pruneTrash(
 ): TrashedItem[] {
   const cutoff = now - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000;
   return [...items]
-    .filter((item) => item && Array.isArray(item.sessions) && item.sessions.length > 0 && item.deletedAt >= cutoff)
+    .filter(
+      (item) =>
+        item &&
+        Array.isArray(item.sessions) &&
+        item.sessions.length > 0 &&
+        item.deletedAt >= cutoff,
+    )
     .sort((a, b) => b.deletedAt - a.deletedAt)
     .slice(0, 100);
 }
