@@ -38,3 +38,48 @@ jobs:
         with:
           generate_release_notes: true
           files: apps/extension/.output/*.zip
+
+      # Auto-submit to Firefox Add-ons (AMO) once secrets are configured.
+      # Create keys at: https://addons.mozilla.org/developers/addon/api/key/
+      # Required GitHub Secrets:
+      #   FIREFOX_EXTENSION_ID, FIREFOX_JWT_ISSUER, FIREFOX_JWT_SECRET
+      - name: Publish to Firefox Add-ons (AMO)
+        working-directory: apps/extension
+        env:
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+        run: |
+          if [ -z "$FIREFOX_EXTENSION_ID" ] || [ -z "$FIREFOX_JWT_ISSUER" ] || [ -z "$FIREFOX_JWT_SECRET" ]; then
+            echo "Skipping AMO submit: Firefox secrets not configured."
+            exit 0
+          fi
+          FIREFOX_ZIP=$(ls .output/*-firefox.zip | head -n1)
+          SOURCES_ZIP=$(ls .output/*-sources.zip | head -n1)
+          bunx wxt submit \
+            --firefox-extension-id "$FIREFOX_EXTENSION_ID" \
+            --firefox-jwt-issuer "$FIREFOX_JWT_ISSUER" \
+            --firefox-jwt-secret "$FIREFOX_JWT_SECRET" \
+            --firefox-zip "$FIREFOX_ZIP" \
+            --firefox-sources-zip "$SOURCES_ZIP"
+
+      # Auto-submit to Microsoft Edge Add-ons once secrets are configured.
+      # Required GitHub Secrets:
+      #   EDGE_PRODUCT_ID, EDGE_CLIENT_ID, EDGE_API_KEY
+      - name: Publish to Microsoft Edge Add-ons
+        working-directory: apps/extension
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          if [ -z "$EDGE_PRODUCT_ID" ] || [ -z "$EDGE_CLIENT_ID" ] || [ -z "$EDGE_API_KEY" ]; then
+            echo "Skipping Edge submit: Edge secrets not configured."
+            exit 0
+          fi
+          CHROME_ZIP=$(ls .output/*-chrome.zip | head -n1)
+          bunx wxt submit \
+            --edge-product-id "$EDGE_PRODUCT_ID" \
+            --edge-client-id "$EDGE_CLIENT_ID" \
+            --edge-api-key "$EDGE_API_KEY" \
+            --edge-zip "$CHROME_ZIP"
