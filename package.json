@@ -21,6 +21,7 @@
     "dev:firefox": "bun --filter @tab-cleaner/extension dev:firefox",
     "build": "bun --filter @tab-cleaner/extension build",
     "build:firefox": "bun --filter @tab-cleaner/extension build:firefox",
+    "install:local": "bun run build && mkdir -p \"$HOME/.local/share/tab-cleaner-chrome\" && cp -a apps/extension/.output/chrome-mv3/. \"$HOME/.local/share/tab-cleaner-chrome/\"",
     "zip": "bun --filter @tab-cleaner/extension zip",
     "zip:firefox": "bun --filter @tab-cleaner/extension zip:firefox",
     "typecheck": "bun --filter '*' typecheck",
