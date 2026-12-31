@@ -1,12 +1,23 @@
 import {
   type CleanSession,
   formatShortUrl,
+  getDomain,
   groupByWebsite,
   type SavedTab,
   tabSelectionKey,
   type TrashedItem,
 } from "@tab-cleaner/core";
-import { ChevronRight, FolderPlus, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { isUrlProtected } from "@tab-cleaner/rules";
+import {
+  ChevronRight,
+  FolderPlus,
+  RotateCcw,
+  Search,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SiteFavicon } from "@/components/SiteFavicon";
@@ -25,6 +36,7 @@ interface FlatEntry {
 interface ArchiveViewProps {
   sessions: CleanSession[];
   trash: TrashedItem[];
+  protectedUrls: string[];
   onRestoreTabs: (tabs: SavedTab[], label: string, asGroup?: boolean) => Promise<void>;
   onDeleteByKeys: (keys: Set<string>, label: string) => Promise<void>;
   onDeleteSession: (session: CleanSession) => Promise<void>;
@@ -33,12 +45,56 @@ interface ArchiveViewProps {
   onRestoreTrashItem: (item: TrashedItem) => Promise<void>;
   onPurgeTrashItem: (item: TrashedItem) => Promise<void>;
   onEmptyTrash: () => Promise<void>;
+  onToggleProtectUrl: (url: string) => Promise<void>;
   onOpenTransfer: (tab: "export" | "import") => void;
+}
+
+function SessionFaviconStrip({ tabs }: { tabs: SavedTab[] }) {
+  const unique: Array<{ domain: string; tab: SavedTab }> = [];
+  const seen = new Set<string>();
+  for (const tab of tabs) {
+    const domain = getDomain(tab.url);
+    if (seen.has(domain)) continue;
+    seen.add(domain);
+    unique.push({ domain, tab });
+  }
+  const MAX_ICONS = 6;
+  const shown = unique.slice(0, MAX_ICONS);
+  const extra = unique.length - shown.length;
+
+  return (
+    <span
+      className="hidden items-center gap-1 sm:inline-flex"
+      aria-label={`Sites: ${unique.map((u) => u.domain).join(", ")}`}
+    >
+      {shown.map(({ domain, tab }) => (
+        <span
+          key={domain}
+          title={domain}
+          className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-[4px] border border-[var(--line)] bg-[var(--surface)]"
+        >
+          <SiteFavicon url={tab.url} favIconUrl={tab.favIconUrl} />
+        </span>
+      ))}
+      {extra > 0 && (
+        <span
+          title={unique
+            .slice(MAX_ICONS)
+            .map((u) => u.domain)
+            .join(", ")}
+          className="inline-flex h-[22px] items-center rounded-[4px] border border-[var(--line)] bg-[var(--rail)] px-1.5 font-mono text-[11px] text-[var(--muted)] tabular-nums"
+        >
+          +{extra}
+        </span>
+      )}
+    </span>
+  );
 }
 
 export function ArchiveView({
   sessions,
   trash,
+  protectedUrls,
   onRestoreTabs,
   onDeleteByKeys,
   onDeleteSession,
@@ -47,6 +103,7 @@ export function ArchiveView({
   onRestoreTrashItem,
   onPurgeTrashItem,
   onEmptyTrash,
+  onToggleProtectUrl,
   onOpenTransfer,
 }: ArchiveViewProps) {
   const [view, setView] = useState<ViewMode>("sessions");
@@ -227,6 +284,7 @@ export function ArchiveView({
 
   const renderTabRow = (key: string, tab: SavedTab, rightMeta: string) => {
     const isSel = selected.has(key);
+    const isProtected = isUrlProtected(tab.url, protectedUrls);
     return (
       <li
         key={key}
@@ -261,6 +319,29 @@ export function ArchiveView({
             {rightMeta}
           </span>
         </a>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "h-6 w-6 p-0 transition-opacity",
+            isProtected
+              ? "text-[var(--keep)] opacity-100 hover:bg-[var(--keep-wash)] hover:text-[var(--keep)]"
+              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          )}
+          title={
+            isProtected
+              ? "Protected — never closed (click to remove)"
+              : "Never close this specific URL"
+          }
+          aria-label={isProtected ? `Unprotect ${tab.title}` : `Protect ${tab.title}`}
+          onClick={() => void onToggleProtectUrl(tab.url)}
+        >
+          {isProtected ? (
+            <ShieldCheck className="h-3.5 w-3.5" />
+          ) : (
+            <Shield className="h-3.5 w-3.5" />
+          )}
+        </Button>
         <Button
           variant="danger"
           size="sm"
@@ -502,6 +583,7 @@ export function ArchiveView({
                     <span className="font-mono text-[12.5px] whitespace-nowrap text-[var(--muted)] tabular-nums">
                       {session.tabs.length} {session.tabs.length === 1 ? "tab" : "tabs"}
                     </span>
+                    <SessionFaviconStrip tabs={session.tabs} />
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1.5">

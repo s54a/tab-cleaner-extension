@@ -49,6 +49,37 @@ export function isRegexPattern(pattern: string): boolean {
 }
 
 /**
+ * Normalize a specific URL for exact-match protection.
+ * Strips `#hash`, trailing slashes, and YouTube timestamp (`&t=...`) so a saved
+ * video or podcast stays protected even as playback time advances.
+ */
+export function normalizeProtectedUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  try {
+    const u = new URL(trimmed);
+    u.hash = "";
+    const host = u.hostname.replace(/^www\./i, "").toLowerCase();
+    u.hostname = host;
+    if (host.endsWith("youtube.com") || host === "youtu.be") {
+      u.searchParams.delete("t");
+      u.searchParams.delete("feature");
+      u.searchParams.delete("si");
+    }
+    return u.toString().replace(/\/$/, "");
+  } catch {
+    return trimmed.toLowerCase().replace(/\/$/, "");
+  }
+}
+
+export function isUrlProtected(url: string, protectedUrls: readonly string[] = []): boolean {
+  if (!url || protectedUrls.length === 0) return false;
+  const target = normalizeProtectedUrl(url);
+  if (!target) return false;
+  return protectedUrls.some((entry) => normalizeProtectedUrl(entry) === target);
+}
+
+/**
  * Compile a single pattern:
  * - `/pattern/flags` -> universal JavaScript RegExp (case-sensitive unless `i` flag given)
  * - Contains `*` -> wildcard full URL match (case-insensitive)

@@ -7,7 +7,7 @@ import {
   PAUSED_INDEFINITELY,
   trimSessions,
 } from "@tab-cleaner/core";
-import { compileRules, matchUrl } from "@tab-cleaner/rules";
+import { compileRules, isUrlProtected, matchUrl } from "@tab-cleaner/rules";
 
 import { storage } from "@/lib/browser-storage";
 
@@ -49,6 +49,7 @@ async function getMatchingTabs() {
     if (!url || tab.id === undefined || tab.pinned) return false;
     if (settings.skipPlaying && tab.audible) return false;
     if (activeIds.has(tab.id)) return false;
+    if (isUrlProtected(url, settings.protectedUrls)) return false;
     return matchUrl(url, rules).action === "close";
   });
 

@@ -16,7 +16,13 @@ import {
   type ThemeMode,
   type TrashedItem,
 } from "@tab-cleaner/core";
-import { compileRules, matchUrl, promoteNegatives } from "@tab-cleaner/rules";
+import {
+  compileRules,
+  isUrlProtected,
+  matchUrl,
+  normalizeProtectedUrl,
+  promoteNegatives,
+} from "@tab-cleaner/rules";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -144,6 +150,16 @@ export function App() {
         if (!url || tab.id === undefined || tab.pinned) continue;
         if (settings.skipPlaying && tab.audible) continue;
         if (activeIds.has(tab.id)) continue;
+        if (isUrlProtected(url, settings.protectedUrls)) {
+          protectedTabs.push({
+            id: tab.id,
+            title: tab.title || url,
+            url,
+            matchedRule: "pinned URL",
+            status: "keep",
+          });
+          continue;
+        }
         const result = matchUrl(url, rules);
         if (result.action === "close" && result.matchedRule) {
           matched.push({
@@ -523,6 +539,55 @@ export function App() {
     showToast("Recycle bin emptied");
   };
 
+  const handleAddProtectedUrls = async (raw: string) => {
+    const incoming = raw
+      .split(/[\n,\s]+/)
+      .map((s) => s.trim())
+      .filter((s) => Boolean(s) && /^https?:\/\//i.test(s));
+    if (incoming.length === 0) {
+      showToast("Enter a valid http:// or https:// URL");
+      return;
+    }
+    const existing = draft.protectedUrls ?? [];
+    const seen = new Set(existing.map((u) => normalizeProtectedUrl(u)));
+    const added: string[] = [];
+    for (const url of incoming) {
+      const norm = normalizeProtectedUrl(url);
+      if (norm && !seen.has(norm)) {
+        seen.add(norm);
+        added.push(url);
+      }
+    }
+    if (added.length === 0) {
+      showToast("URL is already protected");
+      return;
+    }
+    const next = [...added, ...existing];
+    setDraft((prev) => ({ ...prev, protectedUrls: next }));
+    setSavedSettings((prev) => ({ ...prev, protectedUrls: next }));
+    await storage.saveSettings({ protectedUrls: next });
+    void browser.runtime.sendMessage({ type: "update-badge" });
+    showToast(`Protected ${added.length} ${added.length === 1 ? "URL" : "URLs"}`);
+  };
+
+  const handleRemoveProtectedUrl = async (urlToRemove: string) => {
+    const target = normalizeProtectedUrl(urlToRemove);
+    const next = (draft.protectedUrls ?? []).filter((u) => normalizeProtectedUrl(u) !== target);
+    setDraft((prev) => ({ ...prev, protectedUrls: next }));
+    setSavedSettings((prev) => ({ ...prev, protectedUrls: next }));
+    await storage.saveSettings({ protectedUrls: next });
+    void browser.runtime.sendMessage({ type: "update-badge" });
+    showToast("Removed URL protection");
+  };
+
+  const handleToggleProtectUrl = async (url: string) => {
+    if (isUrlProtected(url, draft.protectedUrls)) {
+      await handleRemoveProtectedUrl(url);
+    } else {
+      await handleAddProtectedUrls(url);
+    }
+  };
+
   const handleImport = async (incoming: CleanSession[], mode: "merge" | "replace") => {
     const merged = mergeSessions(sessions, incoming, mode, {
       maxSavedTabs: savedSettings.maxSavedTabs,
@@ -769,6 +834,7 @@ export function App() {
         <ArchiveView
           sessions={sessions}
           trash={trash}
+          protectedUrls={draft.protectedUrls ?? []}
           onRestoreTabs={handleRestoreTabs}
           onDeleteByKeys={handleDeleteByKeys}
           onDeleteSession={handleDeleteSession}
@@ -777,6 +843,7 @@ export function App() {
           onRestoreTrashItem={handleRestoreTrashItem}
           onPurgeTrashItem={handlePurgeTrashItem}
           onEmptyTrash={handleEmptyTrash}
+          onToggleProtectUrl={handleToggleProtectUrl}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);
@@ -821,6 +888,8 @@ export function App() {
             setEditingTheme(theme);
             setCustomModalOpen(true);
           }}
+          onAddProtectedUrls={handleAddProtectedUrls}
+          onRemoveProtectedUrl={handleRemoveProtectedUrl}
           onOpenTransfer={(tab) => {
             setTransferTab(tab);
             setTransferOpen(true);

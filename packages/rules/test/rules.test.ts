@@ -7,8 +7,10 @@ import {
   DEFAULT_EXCLUDE_PATTERNS,
   isPresetActive,
   isRegexPattern,
+  isUrlProtected,
   KEEP_PRESETS,
   matchUrl,
+  normalizeProtectedUrl,
   promoteNegatives,
   sanitizePatterns,
   togglePresetLines,
@@ -112,5 +114,25 @@ describe("presets", () => {
     const removed = togglePresetLines(added, xPreset.patterns);
     expect(isPresetActive(removed, xPreset.patterns)).toBe(false);
     expect(removed).toBe("");
+  });
+});
+
+describe("protectedUrls", () => {
+  test("matches exact URLs ignoring hash, www, trailing slash, and YouTube timestamps", () => {
+    const saved = [
+      "https://www.youtube.com/watch?v=1_G_7t5_14I",
+      "https://podcasts.apple.com/us/podcast/naval/id1454097755",
+    ];
+    expect(isUrlProtected("https://youtube.com/watch?v=1_G_7t5_14I&t=642s#top", saved)).toBe(true);
+    expect(isUrlProtected("https://www.youtube.com/watch?v=1_G_7t5_14I&si=abc123", saved)).toBe(
+      true,
+    );
+    expect(isUrlProtected("https://www.youtube.com/watch?v=otherVideo", saved)).toBe(false);
+    expect(isUrlProtected("https://podcasts.apple.com/us/podcast/naval/id1454097755/", saved)).toBe(
+      true,
+    );
+    expect(normalizeProtectedUrl("https://www.youtube.com/watch?v=abc&t=12s")).toBe(
+      "https://youtube.com/watch?v=abc",
+    );
   });
 });

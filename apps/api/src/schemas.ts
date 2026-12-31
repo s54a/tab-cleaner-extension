@@ -55,6 +55,7 @@ export const CleanerSettingsSchema = z.object({
   maxAgeDays: z.number().int().min(0).max(3650),
   theme: z.enum(["system", "light", "dark"]),
   palette: z.string().min(1).max(120),
+  protectedUrls: z.array(z.string().max(4096)).max(500).default([]),
 });
 
 export const SyncSnapshotSchema = z.object({

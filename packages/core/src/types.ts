@@ -58,6 +58,8 @@ export interface CleanerSettings {
   maxAgeDays: number;
   theme: ThemeMode;
   palette: PaletteId;
+  /** Exact URLs (e.g. a specific YouTube video or podcast) that must never be closed. */
+  protectedUrls: string[];
 }
 
 export interface LegacySavedEntry {
@@ -92,6 +94,7 @@ export const DEFAULT_SETTINGS: CleanerSettings = {
   maxAgeDays: 0,
   theme: "system",
   palette: "monochrome",
+  protectedUrls: [],
 };
 
 export const SAFE_CLIPBOARD_MAX_BYTES = 180_000;

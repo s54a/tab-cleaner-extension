@@ -1,6 +1,7 @@
 import {
   type CleanerSettings,
   type CustomTheme,
+  formatShortUrl,
   isPaused,
   type PaletteId,
   PAUSED_INDEFINITELY,
@@ -19,11 +20,14 @@ import {
   Play,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Sun,
   Upload,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 
+import { SiteFavicon } from "@/components/SiteFavicon";
 import { Button, SwitchRow } from "@/components/ui/primitives";
 import { APP_VERSION, ISSUES_URL, RELEASES_URL, REPO_URL } from "@/lib/constants";
 import type { SyncConfig, SyncUser } from "@/lib/sync-client";
@@ -91,6 +95,8 @@ interface SettingsPageProps {
   onPaletteChange: (palette: PaletteId) => void;
   onCreateCustomTheme: () => void;
   onEditCustomTheme: (theme: CustomTheme) => void;
+  onAddProtectedUrls: (raw: string) => Promise<void>;
+  onRemoveProtectedUrl: (url: string) => Promise<void>;
   onOpenTransfer: (tab: "export" | "import") => void;
   syncConfig: SyncConfig;
   syncUser: SyncUser | null;
@@ -120,6 +126,8 @@ export function SettingsPage({
   onPaletteChange,
   onCreateCustomTheme,
   onEditCustomTheme,
+  onAddProtectedUrls,
+  onRemoveProtectedUrl,
   onOpenTransfer,
   syncConfig,
   syncUser,
@@ -132,6 +140,7 @@ export function SettingsPage({
 }: SettingsPageProps) {
   const paused = isPaused(draft.pausedUntil);
   const [apiUrlInput, setApiUrlInput] = useState(syncConfig.apiUrl);
+  const [protectedInput, setProtectedInput] = useState("");
   const [showCustomPause, setShowCustomPause] = useState(false);
   const [customPauseValue, setCustomPauseValue] = useState(() => {
     const d = new Date(Date.now() + 2 * 60 * 60 * 1000);
@@ -460,6 +469,83 @@ export function SettingsPage({
             onChange={(checked) => onChange({ skipActive: checked })}
           />
         </div>
+      </section>
+
+      {/* Never close specific URLs */}
+      <section className="flex flex-col gap-3 rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[var(--keep)]" />
+            <h2 className="text-[15.5px] font-semibold text-[var(--ink)]">
+              Never close specific URLs
+            </h2>
+          </div>
+          <span className="font-mono text-[12px] text-[var(--muted)] tabular-nums">
+            {(draft.protectedUrls ?? []).length} pinned
+          </span>
+        </div>
+
+        <p className="text-[13px] text-[var(--muted)]">
+          Keep specific YouTube videos, podcasts, or articles open even when your close rules match
+          the site. Ignores <code>#hash</code> and YouTube timestamps (<code>&amp;t=</code>).
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="url"
+            value={protectedInput}
+            onChange={(e) => setProtectedInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && protectedInput.trim()) {
+                e.preventDefault();
+                void onAddProtectedUrls(protectedInput).then(() => setProtectedInput(""));
+              }
+            }}
+            placeholder="https://www.youtube.com/watch?v=... (paste a link)"
+            spellCheck={false}
+            className="min-w-[240px] flex-1 rounded-[5px] border border-[var(--line-strong)] bg-[var(--rail)] px-3 py-1.5 font-mono text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!protectedInput.trim()}
+            onClick={() =>
+              void onAddProtectedUrls(protectedInput).then(() => setProtectedInput(""))
+            }
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add URL
+          </Button>
+        </div>
+
+        {(draft.protectedUrls ?? []).length > 0 && (
+          <ul className="divide-y divide-[var(--line)] overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--rail)]">
+            {(draft.protectedUrls ?? []).map((url) => (
+              <li key={url} className="flex items-center gap-2.5 px-3.5 py-2">
+                <SiteFavicon url={url} />
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={url}
+                  className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-[var(--ink)] no-underline hover:text-[var(--accent)]"
+                >
+                  {formatShortUrl(url)}
+                </a>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="h-6 w-6 p-0"
+                  title="Remove URL protection"
+                  aria-label={`Remove ${url}`}
+                  onClick={() => void onRemoveProtectedUrl(url)}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* Open duplicate cleanup */}
